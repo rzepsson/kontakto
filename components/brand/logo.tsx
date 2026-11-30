@@ -9,17 +9,29 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
-/** Sam znak „K”, np. obok nazwy zespołu w sidebarze. */
+/** Znak graficzny marki */
 export function LogoMark({ size = "lg" }: { size?: "md" | "lg" }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "grid shrink-0 place-items-center bg-brand font-bold text-fg-on-brand",
-        size === "lg" ? "size-8 rounded-md text-[18px]" : "size-6 rounded-sm text-[14px]",
+        "grid shrink-0 place-items-center bg-brand text-fg-on-brand",
+        size === "lg" ? "size-8 rounded-md p-1.5" : "size-6 rounded-sm p-1",
       )}
     >
-      K
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="size-full"
+      >
+        <path
+          d="M4 6H20M4 12H20M4 18H20"
+          stroke="currentColor"
+          strokeWidth="2.75"
+          strokeLinecap="round"
+        />
+      </svg>
     </span>
   );
 }

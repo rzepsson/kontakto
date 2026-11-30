@@ -8,7 +8,6 @@ import { getCurrentUser } from "@/lib/dal/user";
 import { SidebarNav } from "./sidebar-nav";
 import { UserMenu } from "./user-menu";
 
-// Na razie Kontakto obsługuje jeden zespół. Gdy dojdzie wiele firm, nazwa przyjdzie z bazy.
 const TEAM_NAME = "SłonecznaMoc";
 
 const ROLE_LABEL = { manager: "Szef zespołu", rep: "Handlowiec" } as const;
