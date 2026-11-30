@@ -114,6 +114,8 @@ export type PipelineCard = {
   nextContactAt: Date | null;
   offerValue: number | null;
   owner: { name: string } | null;
+  /** Potrzebne tablicy do ustawienia przeniesionej karty na właściwym miejscu (patrz kolejność niżej). */
+  createdAt: Date;
   /** Kiedy lead trafił do „Umowa” albo „Utracony” (z historii zmian). Dla otwartych null. */
   closedAt: Date | null;
 };
@@ -166,12 +168,15 @@ async function getPipelineCards(where: SQL, status: LeadStatus): Promise<Pipelin
       nextContactAt: lead.nextContactAt,
       offerValue: lead.offerValue,
       ownerName: owner.name,
+      createdAt: lead.createdAt,
       closedAt: closed ? closedAt : sql<null>`null`,
     })
     .from(lead)
     .leftJoin(owner, eq(owner.id, lead.ownerId))
     .where(where)
     // Otwarte: najpilniejsze na górze, jak na liście. Zamknięte: najświeżej zamknięte na górze.
+    // Tę samą kolejność odtwarza w przeglądarce compareCards (app/(app)/pipeline/board-state.ts),
+    // żeby przeniesiona karta od razu trafiła na swoje miejsce. Zmieniając jedno, zmień drugie.
     .orderBy(
       ...(closed
         ? [sql`${closedAt} desc nulls last`, asc(lead.id)]

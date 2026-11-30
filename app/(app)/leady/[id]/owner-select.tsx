@@ -41,16 +41,18 @@ export function OwnerSelect({
       >
         <Select.Trigger
           aria-label="Handlowiec"
-          className="-ml-2 flex h-7.5 cursor-pointer items-center gap-1.5 rounded-md px-2 text-body text-fg outline-none hover:bg-subtle focus-visible:ring-3 focus-visible:ring-brand/25 data-disabled:opacity-60"
+          className="-ml-2 flex h-7.5 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-body text-fg outline-none hover:bg-subtle focus-visible:ring-3 focus-visible:ring-brand/25 data-disabled:opacity-60"
+          title={owner?.name}
         >
           <Avatar name={owner?.name} size="sm" />
-          <Select.Value className={cn(!owner && "text-fg-muted")} />
-          <Select.Icon className="text-fg-muted">
+          {/* Długie nazwisko ucinamy wielokropkiem zamiast łamać na dwie linie; pełne jest w podpowiedzi. */}
+          <Select.Value className={cn("truncate", !owner && "text-fg-muted")} />
+          <Select.Icon className="shrink-0 text-fg-muted">
             <ChevronDown aria-hidden className="size-4" />
           </Select.Icon>
         </Select.Trigger>
         <Select.Portal>
-          <Select.Positioner sideOffset={4} alignItemWithTrigger={false} align="start">
+          <Select.Positioner sideOffset={4} alignItemWithTrigger={false} align="start" className="z-50">
             <Select.Popup className="min-w-48 rounded-lg bg-surface p-1 shadow-lg outline-none">
               {items.map((item) => (
                 <Select.Item

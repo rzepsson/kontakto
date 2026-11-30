@@ -79,7 +79,7 @@ async function LeadCard({ params }: Pick<PageProps<"/leady/[id]">, "params">) {
           </div>
         </div>
 
-        <div className="w-90 shrink-0 overflow-auto border-l border-border px-5 py-6 max-lg:hidden">
+        <div className="w-100 shrink-0 overflow-auto border-l border-border px-5 py-6 max-lg:hidden">
           <DetailsPanel lead={lead} assignable={assignable} now={now} />
         </div>
       </div>

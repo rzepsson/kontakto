@@ -72,9 +72,9 @@ export function DetailsPanel({
           {assignable.length > 0 ? (
             <OwnerSelect leadId={lead.id} owner={lead.owner} options={assignable} />
           ) : (
-            <span className="flex items-center gap-1.5">
+            <span className="flex min-w-0 items-center gap-1.5" title={lead.owner?.name}>
               <Avatar name={lead.owner?.name} size="sm" />
-              {lead.owner?.name ?? "Nieprzypisany"}
+              <span className="truncate">{lead.owner?.name ?? "Nieprzypisany"}</span>
             </span>
           )}
         </Row>

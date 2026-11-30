@@ -18,7 +18,7 @@ export function UserMenu() {
         <MoreHorizontal aria-hidden className="size-5" />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner side="top" align="end" sideOffset={6}>
+        <Menu.Positioner side="top" align="end" sideOffset={6} className="z-50">
           <Menu.Popup className="min-w-44 rounded-lg bg-surface p-1 shadow-lg outline-none">
             <Menu.Item
               disabled={pending}

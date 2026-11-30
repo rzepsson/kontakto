@@ -36,7 +36,7 @@ export function FilterMenu({
         <ChevronDown aria-hidden className="size-3.5 opacity-60" />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner side="bottom" align="start" sideOffset={4}>
+        <Menu.Positioner side="bottom" align="start" sideOffset={4} className="z-50">
           <Menu.Popup className="min-w-52 rounded-lg bg-surface p-1 shadow-lg outline-none">
             {options.map((option) => (
               <Menu.LinkItem

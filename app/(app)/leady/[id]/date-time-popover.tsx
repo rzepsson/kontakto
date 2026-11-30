@@ -39,7 +39,7 @@ export function DateTimePopover({
         {children}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="end" sideOffset={6}>
+        <Popover.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
           <Popover.Popup className="flex w-64 flex-col gap-3 rounded-lg bg-surface p-3 shadow-lg outline-none">
             <Popover.Title className="text-label text-fg">{title}</Popover.Title>
             <input

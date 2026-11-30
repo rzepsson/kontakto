@@ -194,6 +194,8 @@ function Card({ card, now, onMove }: { card: PipelineCard; now: Date; onMove: (c
   );
 }
 
+// Uchwyt ma z-10, żeby leżał nad linkiem rozciągniętym na kartę. Dlatego menu (w portalu na końcu <body>)
+// potrzebuje z-50: bez tego uchwyty z kart poniżej wychodziłyby nad otwarte menu.
 function MoveMenu({ card, onMove }: { card: PipelineCard; onMove: (cardId: string, to: LeadStatus) => void }) {
   return (
     <Menu.Root>
@@ -204,7 +206,7 @@ function MoveMenu({ card, onMove }: { card: PipelineCard; onMove: (cardId: strin
         <GripVertical aria-hidden className="size-4" />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={4}>
+        <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-50">
           <Menu.Popup className="min-w-44 rounded-lg bg-surface p-1 shadow-lg outline-none">
             <p className="px-2 pt-1 pb-1.5 text-caption text-fg-muted">Przenieś do</p>
             {LEAD_STATUSES.filter((status) => status !== card.status).map((status) => (
