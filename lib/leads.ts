@@ -9,6 +9,9 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export const LEAD_SOURCES = ["form", "phone", "import", "referral"] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 
+/** Podpowiedzi do pola „Zainteresowanie”. W bazie to zwykły tekst, więc można tam mieć też dokładniejszy opis. */
+export const INTERESTS = ["Fotowoltaika", "Pompa ciepła", "Magazyn energii", "PV + magazyn"] as const;
+
 export const STATUS_LABEL: Record<LeadStatus, string> = {
   new: "Nowy",
   contact: "Kontakt",
@@ -65,6 +68,15 @@ export function describeNextContact(
   if (days === 0) return { tone: "today", label: `Dziś, ${timeFormat.format(at)}` };
   if (days === 1) return { tone: "planned", label: `jutro, ${timeFormat.format(at)}` };
   return { tone: "planned", label: `${weekdayFormat.format(at)}, ${dayMonthFormat.format(at)}` };
+}
+
+/**
+ * Klucz do wykrywania duplikatów: ostatnie 9 cyfr numeru. Dzięki temu „+48 500 000 002”,
+ * „500-000-002” i „500000002” to ten sam numer. Krótsze numery porównujemy w całości.
+ */
+export function phoneKey(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length > 9 ? digits.slice(-9) : digits;
 }
 
 /** Inicjały do awatara: „Anna Przykładowa” → „AP”. */

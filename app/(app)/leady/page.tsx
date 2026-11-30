@@ -14,8 +14,10 @@ import {
   type LeadListItem,
   type LeadView,
 } from "@/lib/dal/leads";
+import { getAssignableUsers } from "@/lib/dal/lead";
 import { getCurrentUser } from "@/lib/dal/user";
 import { SOURCE_LABEL } from "@/lib/leads";
+import { NewLeadPanel } from "./new-lead-panel";
 import { NextContact } from "./next-contact";
 import { StatusBadge } from "./status-badge";
 import { pageFromParam, viewFromParam, viewHref, VIEWS } from "./views";
@@ -33,6 +35,11 @@ export default function LeadsPage({ searchParams }: PageProps<"/leady">) {
         <Suspense>
           <TotalCount />
         </Suspense>
+        <div className="ml-auto">
+          <Suspense>
+            <AddLead />
+          </Suspense>
+        </div>
       </header>
 
       {/* Lista zależy od sesji i parametrów adresu, więc renderuje się przy każdym żądaniu. */}
@@ -41,6 +48,12 @@ export default function LeadsPage({ searchParams }: PageProps<"/leady">) {
       </Suspense>
     </main>
   );
+}
+
+// Szef wybiera w formularzu handlowca, handlowiec dodaje leady tylko dla siebie.
+async function AddLead() {
+  const user = await getCurrentUser();
+  return <NewLeadPanel assignable={user.role === "manager" ? await getAssignableUsers() : null} />;
 }
 
 async function TotalCount() {

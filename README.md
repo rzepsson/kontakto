@@ -29,7 +29,7 @@ Stack: Next.js 16 (App Router, Cache Components), TypeScript, PostgreSQL + Drizz
 Kod używany tylko przez jedną trasę leży obok niej (np. formularz i akcje logowania w `app/login/`), a wspólny w `components/` i `lib/`.
 
 - `app/(app)/`: strony dostępne po zalogowaniu, wspólny layout z sidebarem i akcje (np. wylogowanie)
-- `app/(app)/leady/`: lista leadów z widokami i wyszukiwarką
+- `app/(app)/leady/`: lista leadów z widokami, wyszukiwarką i panelem dodawania (z ostrzeżeniem o duplikacie numeru)
 - `app/(app)/leady/[id]/`: karta leada (status, notatki, historia, przypisanie) i jej akcje
 - `app/login/`: strona logowania, formularz, akcje i walidacja
 - `app/api/auth/[...all]`: endpoint Better Auth

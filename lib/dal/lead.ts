@@ -1,11 +1,11 @@
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db } from "../db";
 import { lead, leadActivity, user } from "../db/schema";
-import type { ActivityData, ActivityType, LeadSource, LeadStatus } from "../leads";
+import { phoneKey, type ActivityData, type ActivityType, type LeadSource, type LeadStatus } from "../leads";
 import { getCurrentUser, type CurrentUser } from "./user";
 
 // Jeden lead: karta, jego historia i wszystkie zmiany. Każda funkcja sama sprawdza uprawnienia,
@@ -119,6 +119,35 @@ export async function getAssignableUsers(): Promise<{ id: string; name: string }
     .orderBy(user.name);
 }
 
+/**
+ * Lead z tym samym numerem telefonu (do ostrzeżenia w formularzu dodawania).
+ * Handlowiec dowie się, że numer jest zajęty i kto prowadzi tego klienta, ale nazwiska klienta
+ * ani linku do cudzego leada nie dostanie, tak samo jak na liście.
+ */
+export type PhoneDuplicate =
+  | { visible: true; id: string; name: string; status: LeadStatus; ownerName: string | null }
+  | { visible: false; ownerName: string | null };
+
+export async function findLeadByPhone(phone: string): Promise<PhoneDuplicate | null> {
+  const key = phoneKey(phone);
+  // Poniżej 7 cyfr to jeszcze niepełny numer, nie ma czego szukać.
+  if (key.length < 7) return null;
+  const currentUser = await getCurrentUser();
+
+  const [match] = await db
+    .select({ id: lead.id, name: lead.name, status: lead.status, ownerId: lead.ownerId, ownerName: owner.name })
+    .from(lead)
+    .leftJoin(owner, eq(owner.id, lead.ownerId))
+    // Porównanie końcówki numeru korzysta z indeksu trigramowego na phone_digits (migracja 0003).
+    .where(sql`${lead.phoneDigits} like ${`%${key}`}`)
+    .orderBy(desc(lead.createdAt))
+    .limit(1);
+
+  if (!match) return null;
+  if (!canAccess(currentUser, match.ownerId)) return { visible: false, ownerName: match.ownerName };
+  return { visible: true, id: match.id, name: match.name, status: match.status, ownerName: match.ownerName };
+}
+
 // --- Zmiany ---
 // Każda zmiana i jej wpis w historii idą w jednej transakcji: albo zapisze się jedno i drugie, albo nic.
 // Wiersz leada blokujemy (SELECT … FOR UPDATE), więc gdy dwie osoby zmienią status naraz,
@@ -188,6 +217,69 @@ export async function assignLead(id: string, ownerId: string | null) {
       type: "owner_changed",
       data: { ownerName },
     });
+  });
+}
+
+export type NewLead = {
+  name: string;
+  phone: string;
+  email?: string;
+  city?: string;
+  interest?: string;
+  /** Tylko szef może wskazać handlowca. Lead dodany przez handlowca jest zawsze jego. */
+  ownerId?: string | null;
+  nextContactAt?: Date;
+  note?: string;
+};
+
+/**
+ * Nowy lead wpisany ręcznie (np. po telefonie od klienta), razem z historią: kto go dodał,
+ * komu przypisano, kiedy kontakt i notatka z rozmowy. Zwraca id nowego leada.
+ */
+export async function createLead(input: NewLead): Promise<string> {
+  const currentUser = await getCurrentUser();
+
+  let owner: { id: string; name: string } | null = null;
+  if (currentUser.role === "rep") {
+    owner = { id: currentUser.id, name: currentUser.name };
+  } else if (input.ownerId) {
+    owner = (await getAssignableUsers()).find((candidate) => candidate.id === input.ownerId) ?? null;
+    if (!owner) throw new LeadChangeError("Lead można przypisać tylko aktywnemu handlowcowi.");
+  }
+
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(lead)
+      .values({
+        name: input.name,
+        phone: input.phone,
+        email: input.email || null,
+        city: input.city || null,
+        interest: input.interest || null,
+        // Ręcznie dodawane leady to prawie zawsze telefon od klienta.
+        source: "phone",
+        ownerId: owner?.id ?? null,
+        nextContactAt: input.nextContactAt ?? null,
+        nextContactNote: input.nextContactAt ? input.note || null : null,
+      })
+      .returning({ id: lead.id });
+
+    const actorId = currentUser.id;
+    const history: (typeof leadActivity.$inferInsert)[] = [
+      { leadId: created.id, actorId, type: "created", data: { source: "phone", consent: false } },
+    ];
+    // Wpis o przypisaniu tylko wtedy, gdy szef wskazał kogoś innego. Handlowiec dodaje leady dla siebie.
+    if (owner && owner.id !== actorId) {
+      history.push({ leadId: created.id, actorId, type: "owner_changed", data: { ownerName: owner.name } });
+    }
+    if (input.nextContactAt) {
+      history.push({ leadId: created.id, actorId, type: "next_contact_set", data: { at: input.nextContactAt.toISOString() } });
+    }
+    if (input.note) history.push({ leadId: created.id, actorId, type: "note", body: input.note });
+
+    // Osobne inserty zamiast jednego, żeby clock_timestamp() ułożył wpisy w tej kolejności.
+    for (const entry of history) await tx.insert(leadActivity).values(entry);
+    return created.id;
   });
 }
 
