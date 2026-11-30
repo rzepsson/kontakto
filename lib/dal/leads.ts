@@ -199,14 +199,14 @@ function pipelineFilter(currentUser: CurrentUser, { owner: ownerFilter, interest
   );
 }
 
-// Szef widzi wszystkie leady, handlowiec tylko swoje (także nie widzi puli nieprzypisanych).
-function visibleTo(currentUser: CurrentUser): SQL | undefined {
+/** Szef widzi wszystkie leady, handlowiec tylko swoje (także nie widzi puli nieprzypisanych). */
+export function visibleTo(currentUser: CurrentUser): SQL | undefined {
   return currentUser.role === "manager" ? undefined : eq(lead.ownerId, currentUser.id);
 }
 
 // Granice „dziś” liczymy w bazie, w polskiej strefie czasowej (tak samo jak lib/dates.ts po stronie aplikacji).
-const startOfToday = sql`(date_trunc('day', now() at time zone 'Europe/Warsaw') at time zone 'Europe/Warsaw')`;
-const startOfTomorrow = sql`(${startOfToday} + interval '1 day')`;
+export const startOfToday = sql`(date_trunc('day', now() at time zone 'Europe/Warsaw') at time zone 'Europe/Warsaw')`;
+export const startOfTomorrow = sql`(${startOfToday} + interval '1 day')`;
 const isOpen = notInArray(lead.status, [...CLOSED_STATUSES]);
 
 function viewFilter(view: LeadView): SQL | undefined {

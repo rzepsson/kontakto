@@ -24,7 +24,7 @@ export async function signInAction(_prev: LoginState, formData: FormData): Promi
   const result = await signIn(data.email, data.password);
   if (result) return { ...result, email };
 
-  redirect("/leady");
+  redirect("/dashboard");
 }
 
 export async function demoSignInAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
@@ -50,7 +50,7 @@ export async function demoSignInAction(_prev: LoginState, formData: FormData): P
     return { formError: "Nie udało się wejść do wersji demo. Spróbuj za chwilę." };
   }
 
-  redirect("/leady");
+  redirect("/dashboard");
 }
 
 /** Loguje przez Better Auth (ciasteczko sesji ustawia plugin nextCookies). Zwraca błąd albo null. */

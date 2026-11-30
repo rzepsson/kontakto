@@ -145,6 +145,14 @@ export const lead = pgTable(
     index("lead_city_search_idx").using("gin", sql`f_unaccent(${table.city}) gin_trgm_ops`),
     // Od Postgresa 14 ten sam indeks obsługuje też porównanie `=`, więc wystarczy do szukania duplikatów.
     index("lead_phone_digits_search_idx").using("gin", table.phoneDigits.op("gin_trgm_ops")),
+    // Dashboard: leady dodane w wybranym okresie i w poprzednim, do porównania.
+    index("lead_created_idx").on(table.createdAt),
+    // Dashboard: stan otwartych leadów według handlowca (dziś, zaległe, oferty w toku). Częściowy,
+    // bo z czasem zamknięte leady to większość tabeli. Ma wszystkie kolumny, o które pyta dashboard,
+    // więc Postgres nie musi zaglądać do samej tabeli. Warunek w zapytaniu musi brzmieć tak samo (lib/dal/dashboard.ts).
+    index("lead_open_idx")
+      .on(table.ownerId, table.status, table.nextContactAt, table.offerValue)
+      .where(sql`status not in ('won', 'lost')`),
   ],
 );
 
@@ -173,5 +181,10 @@ export const leadActivity = pgTable(
       .notNull()
       .default(sql`clock_timestamp()`),
   },
-  (table) => [index("lead_activity_lead_idx").on(table.leadId, table.createdAt.desc())],
+  (table) => [
+    index("lead_activity_lead_idx").on(table.leadId, table.createdAt.desc()),
+    // Dashboard: zmiany statusu w wybranym okresie (lejek i umowy). Notatek i innych zdarzeń jest
+    // dużo więcej, a dashboard ich nie potrzebuje, stąd indeks częściowy.
+    index("lead_activity_status_idx").on(table.createdAt).where(sql`type = 'status_changed'`),
+  ],
 );

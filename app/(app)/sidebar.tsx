@@ -1,4 +1,4 @@
-import { List } from "lucide-react";
+import { LayoutDashboard, List } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LogoMark } from "@/components/brand/logo";
@@ -40,10 +40,14 @@ async function Nav() {
   return <SidebarNav counts={counts} isManager={user.role === "manager"} />;
 }
 
-// Zanim przyjdą dane, pokazujemy sam link do listy, żeby nawigacja nie „skakała”.
+// Zanim przyjdą dane, pokazujemy same główne linki, żeby nawigacja nie „skakała”.
 function NavFallback() {
   return (
     <nav aria-label="Główna" className="flex flex-col gap-px">
+      <Link href="/dashboard" className="flex h-7.5 items-center gap-2 rounded-sm px-2 text-body text-fg-secondary">
+        <LayoutDashboard aria-hidden className="size-4" />
+        Dashboard
+      </Link>
       <Link href="/leady" className="flex h-7.5 items-center gap-2 rounded-sm px-2 text-body text-fg-secondary">
         <List aria-hidden className="size-4" />
         Leady

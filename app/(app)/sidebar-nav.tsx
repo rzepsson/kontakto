@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Clock, List, SquareKanban, UserPlus, type LucideIcon } from "lucide-react";
+import { CircleAlert, Clock, LayoutDashboard, List, SquareKanban, UserPlus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CountBadge } from "@/components/ui/count-badge";
@@ -9,7 +9,7 @@ import type { LeadCounts } from "@/lib/dal/leads";
 import { viewHref, VIEWS } from "./leady/views";
 
 // Klient, bo podświetlenie aktywnej pozycji zależy od adresu (ścieżka + ?widok=).
-// Pozostałe pozycje z Figmy (Dashboard, Powiadomienia, Zespół…) dojdą razem z ich ekranami.
+// Pozostałe pozycje z Figmy (Powiadomienia, Import, Zespół…) dojdą razem z ich ekranami.
 
 const VIEW_ICON: Partial<Record<keyof LeadCounts, LucideIcon>> = {
   today: Clock,
@@ -26,6 +26,7 @@ export function SidebarNav({ counts, isManager }: { counts: LeadCounts; isManage
 
   return (
     <nav aria-label="Główna" className="flex flex-col gap-px">
+      <NavItem href="/dashboard" icon={LayoutDashboard} label="Dashboard" active={pathname === "/dashboard"} />
       <NavItem href="/leady" icon={List} label="Leady" active={inLeads && !(onLeads && currentView)} />
       <NavItem href="/pipeline" icon={SquareKanban} label="Pipeline" active={pathname === "/pipeline"} />
 

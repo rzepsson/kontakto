@@ -50,6 +50,7 @@ Stack: Next.js 16 (App Router, Cache Components), TypeScript, PostgreSQL + Drizz
 Kod używany tylko przez jedną trasę leży obok niej (np. formularz i akcje logowania w `app/login/`), a wspólny w `components/` i `lib/`.
 
 - `app/(app)/`: strony dostępne po zalogowaniu, wspólny layout z sidebarem i akcje (np. wylogowanie)
+- `app/(app)/dashboard/`: dashboard z okresem w adresie (szef widzi zespół, handlowiec swoje liczby); `/` tu przekierowuje
 - `app/(app)/leady/`: lista leadów z widokami i wyszukiwarką
 - `app/(app)/leady/[id]/`: karta leada (status, notatki, historia, przypisanie) i jej akcje
 - `app/(app)/pipeline/`: tablica leadów według statusu, z przeciąganiem kart i filtrami w adresie
@@ -59,6 +60,7 @@ Kod używany tylko przez jedną trasę leży obok niej (np. formularz i akcje lo
 - `components/ui/`: komponenty na bazie Base UI, ostylowane tokenami z Figmy
 - `lib/dal/`: dostęp do sesji i danych z kontrolą uprawnień (zmiany leada w transakcjach razem z wpisem w historii), jedyne miejsce, z którego strony o nie pytają (szef widzi wszystkie leady, handlowiec tylko swoje)
 - `lib/leads.ts`: statusy, źródła i opis terminu kontaktu; `lib/dates.ts`: daty w polskiej strefie czasowej
+- `lib/dashboard.ts`: okresy dashboardu, procenty i porównania z poprzednim okresem (liczby liczy `lib/dal/dashboard.ts`)
 - `lib/auth.ts`: konfiguracja Better Auth; `lib/db/`: schemat i klient Drizzle
 - `lib/demo.ts`, `lib/demo-leads.ts`, `lib/demo-reset.ts`: konta, leady i reset danych demo
 - `proxy.ts`: szybkie przekierowanie niezalogowanych na `/login`
