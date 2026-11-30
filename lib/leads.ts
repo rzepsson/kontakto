@@ -1,0 +1,68 @@
+import { daysFrom, TIME_ZONE } from "./dates";
+
+// Słowniki i reguły dotyczące leadów, wspólne dla bazy, serwera i interfejsu.
+// Ten plik nie może importować niczego serwerowego, bo korzystają z niego też komponenty klienckie.
+
+export const LEAD_STATUSES = ["new", "contact", "offer", "won", "lost"] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+export const LEAD_SOURCES = ["form", "phone", "import", "referral"] as const;
+export type LeadSource = (typeof LEAD_SOURCES)[number];
+
+export const STATUS_LABEL: Record<LeadStatus, string> = {
+  new: "Nowy",
+  contact: "Kontakt",
+  offer: "Oferta",
+  won: "Umowa",
+  lost: "Utracony",
+};
+
+export const SOURCE_LABEL: Record<LeadSource, string> = {
+  form: "Formularz",
+  phone: "Telefon",
+  import: "Import",
+  referral: "Polecenie",
+};
+
+/** Leady zamknięte (umowa albo utracony) nie mają już następnego kontaktu i nie trafiają do „Zaległych”. */
+export const CLOSED_STATUSES = ["won", "lost"] as const satisfies readonly LeadStatus[];
+
+export function isClosed(status: LeadStatus) {
+  return (CLOSED_STATUSES as readonly LeadStatus[]).includes(status);
+}
+
+export type NextContactTone = "overdue" | "today" | "planned" | "unset" | "closed";
+
+const timeFormat = new Intl.DateTimeFormat("pl-PL", { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit" });
+const weekdayFormat = new Intl.DateTimeFormat("pl-PL", { timeZone: TIME_ZONE, weekday: "short" });
+const dayMonthFormat = new Intl.DateTimeFormat("pl-PL", { timeZone: TIME_ZONE, day: "numeric", month: "short" });
+
+/**
+ * Tekst do kolumny „Następny kontakt”, np. „Dziś, 10:30”, „Zaległy: wczoraj”, „śr., 3 gru”.
+ * `now` jest parametrem, żeby dało się to przetestować bez podmieniania zegara.
+ */
+export function describeNextContact(
+  at: Date | null,
+  status: LeadStatus,
+  now: Date,
+): { tone: NextContactTone; label: string } {
+  if (isClosed(status)) return { tone: "closed", label: "—" };
+  if (!at) return { tone: "unset", label: "Nie ustawiono" };
+
+  const days = daysFrom(now, at);
+  if (days === -1) return { tone: "overdue", label: "Zaległy: wczoraj" };
+  if (days < -1) return { tone: "overdue", label: `Zaległy: ${-days} dni` };
+  if (days === 0) return { tone: "today", label: `Dziś, ${timeFormat.format(at)}` };
+  if (days === 1) return { tone: "planned", label: `jutro, ${timeFormat.format(at)}` };
+  return { tone: "planned", label: `${weekdayFormat.format(at)}, ${dayMonthFormat.format(at)}` };
+}
+
+/** Inicjały do awatara: „Anna Przykładowa” → „AP”. */
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}

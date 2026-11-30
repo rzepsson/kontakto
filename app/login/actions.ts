@@ -40,6 +40,12 @@ export async function demoSignInAction(_prev: LoginState, formData: FormData): P
 
   const result = await signIn(DEMO_LOGIN_EMAIL[role], password);
   if (result) {
+    // Użytkownik widzi ogólny komunikat, a w logach zostaje wskazówka dla nas.
+    console.error(
+      `Logowanie demo (${role}) nie powiodło się. Sprawdź, czy konta istnieją i czy DEMO_PASSWORD ` +
+        "zgadza się z hasłem z seeda (`pnpm db:seed` je zsynchronizuje).",
+      result,
+    );
     return { formError: "Nie udało się wejść do wersji demo. Spróbuj za chwilę." };
   }
 

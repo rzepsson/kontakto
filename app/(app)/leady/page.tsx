@@ -1,40 +1,280 @@
+import { Calendar, List, MapPin, Phone, Search, SquareKanban, Sun, Users, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Form from "next/form";
+import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
-import { getCurrentUser, type UserRole } from "@/lib/dal";
-import { signOutAction } from "../actions";
+import { Avatar } from "@/components/ui/avatar";
+import { CountBadge } from "@/components/ui/count-badge";
+import { cn } from "@/lib/cn";
+import {
+  getLeadCounts,
+  getLeads,
+  LEADS_PAGE_SIZE,
+  type LeadCounts,
+  type LeadListItem,
+  type LeadView,
+} from "@/lib/dal/leads";
+import { getCurrentUser } from "@/lib/dal/user";
+import { SOURCE_LABEL } from "@/lib/leads";
+import { NextContact } from "./next-contact";
+import { StatusBadge } from "./status-badge";
+import { pageFromParam, viewFromParam, viewHref, VIEWS } from "./views";
 
 export const metadata: Metadata = {
   title: "Leady",
 };
 
-export default function LeadsPage() {
+export default function LeadsPage({ searchParams }: PageProps<"/leady">) {
   return (
-    <main className="flex flex-1 flex-col items-start gap-4 p-8">
-      <h1 className="text-h1">Leady</h1>
-      {/* Sesja jest czytana przy każdym żądaniu, więc ta część dociąga się osobno, a nagłówek renderuje od razu. */}
-      <Suspense fallback={<p className="text-small text-fg-muted">Sprawdzam sesję…</p>}>
-        <CurrentUser />
+    <main className="flex min-h-0 flex-1 flex-col">
+      <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-5">
+        <List aria-hidden className="size-5 text-fg-secondary" />
+        <h1 className="text-h2">Leady</h1>
+        <Suspense>
+          <TotalCount />
+        </Suspense>
+      </header>
+
+      {/* Lista zależy od sesji i parametrów adresu, więc renderuje się przy każdym żądaniu. */}
+      <Suspense fallback={<p className="p-5 text-small text-fg-muted">Wczytuję leady…</p>}>
+        <LeadsList searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-const ROLE_LABEL: Record<UserRole, string> = { manager: "Szef zespołu", rep: "Handlowiec" };
+async function TotalCount() {
+  const { all } = await getLeadCounts();
+  return <span className="text-body text-fg-muted tabular-nums">{all}</span>;
+}
 
-async function CurrentUser() {
-  const { name, email, role } = await getCurrentUser();
+async function LeadsList({ searchParams }: Pick<PageProps<"/leady">, "searchParams">) {
+  const params = await searchParams;
+  const view = viewFromParam(params.widok);
+  const query = typeof params.q === "string" ? params.q.trim() : "";
+  const page = pageFromParam(params.strona);
+
+  const [user, counts, { items, hasMore }] = await Promise.all([
+    getCurrentUser(),
+    getLeadCounts(),
+    getLeads({ view, query, page }),
+  ]);
+  const isManager = user.role === "manager";
+  const viewParam = VIEWS.find((item) => item.view === view)?.param ?? null;
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="text-body text-fg-secondary">
-        Zalogowano jako <strong className="font-medium text-fg">{name}</strong> ({email}), {ROLE_LABEL[role]}.
+    <>
+      <Toolbar view={view} query={query} counts={counts} isManager={isManager} />
+      <div className="min-h-0 flex-1 overflow-auto">
+        <LeadsTable
+          leads={items}
+          showOwner={isManager}
+          emptyText={query ? "Nic nie pasuje do wyszukiwania." : "Brak leadów w tym widoku."}
+        />
+      </div>
+      {(page > 1 || hasMore) && (
+        <Pagination
+          page={page}
+          shown={items.length}
+          // Przy wyszukiwaniu nie znamy łącznej liczby wyników (nie liczymy ich osobnym zapytaniem).
+          total={query ? undefined : counts[view]}
+          hasMore={hasMore}
+          href={(target) => viewHref(viewParam, query, target)}
+        />
+      )}
+    </>
+  );
+}
+
+function Pagination({
+  page,
+  shown,
+  total,
+  hasMore,
+  href,
+}: {
+  page: number;
+  shown: number;
+  total?: number;
+  hasMore: boolean;
+  href: (page: number) => string;
+}) {
+  const from = (page - 1) * LEADS_PAGE_SIZE + 1;
+  const to = from + shown - 1;
+
+  return (
+    <nav aria-label="Strony" className="flex h-12 shrink-0 items-center gap-2 border-t border-border px-5">
+      <p className="mr-auto text-small text-fg-muted tabular-nums">
+        {shown > 0 ? `${from}–${to}` : "Brak wyników"}
+        {total !== undefined && ` z ${total}`}
       </p>
-      <form action={signOutAction}>
-        <Button type="submit" variant="secondary">
-          Wyloguj
-        </Button>
-      </form>
+      <PageLink href={page > 1 ? href(page - 1) : undefined}>Poprzednia</PageLink>
+      <PageLink href={hasMore ? href(page + 1) : undefined}>Następna</PageLink>
+    </nav>
+  );
+}
+
+function PageLink({ href, children }: { href?: string; children: React.ReactNode }) {
+  const className = "flex h-7 items-center rounded-md border px-2.5 text-label";
+  if (!href) {
+    return (
+      <span aria-disabled className={cn(className, "border-transparent bg-subtle text-fg-muted")}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={href}
+      className={cn(
+        className,
+        "border-border-strong bg-surface text-fg shadow-sm outline-none hover:bg-subtle focus-visible:ring-3 focus-visible:ring-brand/25",
+      )}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function Toolbar({
+  view,
+  query,
+  counts,
+  isManager,
+}: {
+  view: LeadView;
+  query: string;
+  counts: LeadCounts;
+  isManager: boolean;
+}) {
+  const currentParam = VIEWS.find((item) => item.view === view)?.param;
+
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-5 py-2.5">
+      <nav aria-label="Widoki" className="flex flex-wrap gap-2">
+        {VIEWS.filter((item) => isManager || !item.managerOnly).map((item) => {
+          const active = item.view === view;
+          return (
+            <Link
+              key={item.view}
+              href={viewHref(item.param, query)}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-7.5 items-center gap-1.5 rounded-md border px-2.5 text-body transition-colors",
+                "outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
+                active
+                  ? "border-brand bg-brand-subtle text-fg-brand"
+                  : "border-border bg-surface text-fg-secondary hover:bg-hover",
+              )}
+            >
+              {item.label}
+              <CountBadge count={counts[item.view]} tone={active ? "brand" : "neutral"} />
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* next/form: zwykły formularz GET, ale bez przeładowania strony. Enter szuka. */}
+      <Form action="/leady" role="search" className="ml-auto w-70">
+        {currentParam && <input type="hidden" name="widok" value={currentParam} />}
+        <label className="relative block">
+          <span className="sr-only">Szukaj leadów</span>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" />
+          <input
+            // `key` odświeża pole przy zmianie adresu; samo defaultValue zostawiłoby starą frazę.
+            key={query}
+            type="search"
+            name="q"
+            defaultValue={query}
+            placeholder="Szukaj: nazwisko, telefon, miasto…"
+            className="h-9 w-full rounded-md border border-border-strong bg-surface pr-3 pl-9 text-body shadow-sm outline-none placeholder:text-fg-muted focus:border-border-focus focus:ring-3 focus:ring-brand/20"
+          />
+        </label>
+      </Form>
     </div>
+  );
+}
+
+// Szerokości kolumn z Figmy (ramka D01, komponent LeadTableHeader).
+const COLUMNS: { key: string; label: string; icon: LucideIcon; width: number; ownerOnly?: boolean }[] = [
+  { key: "lead", label: "Lead", icon: Users, width: 232 },
+  { key: "status", label: "Status", icon: SquareKanban, width: 120 },
+  { key: "next", label: "Następny kontakt", icon: Calendar, width: 156 },
+  { key: "interest", label: "Zainteresowanie", icon: Sun, width: 140 },
+  { key: "phone", label: "Telefon", icon: Phone, width: 136 },
+  { key: "city", label: "Miejscowość", icon: MapPin, width: 124 },
+  { key: "owner", label: "Handlowiec", icon: Users, width: 150, ownerOnly: true },
+  { key: "source", label: "Źródło", icon: List, width: 104 },
+];
+
+const cell = "h-9 border-r border-b border-border px-2 last:border-r-0";
+
+function LeadsTable({ leads, showOwner, emptyText }: { leads: LeadListItem[]; showOwner: boolean; emptyText: string }) {
+  const columns = COLUMNS.filter((column) => showOwner || !column.ownerOnly);
+  const now = new Date();
+
+  return (
+    <table className="w-full min-w-max table-fixed border-separate border-spacing-0 text-body">
+      <colgroup>
+        {columns.map((column) => (
+          <col key={column.key} style={{ width: column.width }} />
+        ))}
+      </colgroup>
+      <thead className="sticky top-0 z-10 bg-surface">
+        <tr>
+          {columns.map(({ key, label, icon: Icon }) => (
+            <th key={key} scope="col" className={cn(cell, "h-8.5 text-left text-small font-normal text-fg-muted")}>
+              <span className="flex items-center gap-1.5">
+                <Icon aria-hidden className="size-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
+              </span>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {leads.length === 0 && (
+          <tr>
+            <td colSpan={columns.length} className="px-5 py-10 text-center text-fg-muted">
+              {emptyText}
+            </td>
+          </tr>
+        )}
+        {leads.map((lead) => (
+          <tr key={lead.id} className="hover:bg-hover">
+            <td className={cell}>
+              <span className="flex items-center gap-1.5">
+                <Avatar name={lead.name} />
+                <span className="truncate font-medium">{lead.name}</span>
+              </span>
+            </td>
+            <td className={cell}>
+              <StatusBadge status={lead.status} />
+            </td>
+            <td className={cell}>
+              <NextContact at={lead.nextContactAt} status={lead.status} now={now} />
+            </td>
+            <td className={cn(cell, "truncate")}>{lead.interest ?? "—"}</td>
+            <td className={cn(cell, "truncate tabular-nums")}>
+              <a href={`tel:${lead.phone.replace(/\s/g, "")}`} className="hover:underline">
+                {lead.phone}
+              </a>
+            </td>
+            <td className={cn(cell, "truncate")}>{lead.city ?? "—"}</td>
+            {showOwner && (
+              <td className={cell}>
+                <span className="flex items-center gap-1.5">
+                  <Avatar name={lead.owner?.name} size="sm" />
+                  <span className={cn("truncate", !lead.owner && "text-fg-muted")}>
+                    {lead.owner?.name ?? "Nieprzypisany"}
+                  </span>
+                </span>
+              </td>
+            )}
+            <td className={cn(cell, "truncate text-fg-muted")}>{SOURCE_LABEL[lead.source]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

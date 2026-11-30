@@ -8,6 +8,27 @@
       "when": 1795981755992,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796042590406,
+      "tag": "0001_leads",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796044963388,
+      "tag": "0002_search_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796044987613,
+      "tag": "0003_lead_search_indexes",
+      "breakpoints": true
     }
   ]
 }

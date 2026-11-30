@@ -3,10 +3,10 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { auth } from "./auth";
+import { auth } from "../auth";
 
-// Warstwa dostępu do danych: jedyne miejsce, z którego strony i akcje pytają o sesję.
-// Tu sprawdzamy uprawnienia i zwracamy tylko te pola, których potrzebuje interfejs.
+// lib/dal to warstwa dostępu do danych: strony i akcje nie pytają bazy ani sesji bezpośrednio,
+// tylko przez funkcje z tego folderu. Tu sprawdzamy uprawnienia i zwracamy tylko pola potrzebne interfejsowi.
 //
 // `server-only` jest tutaj, a nie w lib/auth.ts, bo lib/auth.ts importuje też
 // skrypt seed uruchamiany zwykłym Node, gdzie ten import rzuciłby błędem.
