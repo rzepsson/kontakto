@@ -1,0 +1,16 @@
+# Lokalna baza do developmentu. Produkcyjne demo używa Neon.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kontakto
+      POSTGRES_PASSWORD: kontakto
+      POSTGRES_DB: kontakto
+    ports:
+      - "5432:5432"
+    volumes:
+      - kontakto-db:/var/lib/postgresql/data
+
+volumes:
+  kontakto-db:
