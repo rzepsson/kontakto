@@ -59,16 +59,18 @@ Kod używany tylko przez jedną trasę leży obok niej (np. formularz i akcje lo
 - `app/(app)/zespol/`: zespół (tylko szef): konta i oczekujące zaproszenia, zaproszenie przez link do skopiowania (aplikacja nie wysyła maili), zmiana roli, link do zmiany hasła (zamiast „zapomniałem hasła” wysyłanego mailem), dezaktywacja z przekazaniem otwartych leadów handlowcowi albo do puli, ponowna aktywacja
 - `app/zaproszenie/[token]/`: publiczna strona z linku zaproszenia, na której nowa osoba ustawia hasło i od razu się loguje
 - `app/nowe-haslo/[token]/`: publiczna strona z linku do zmiany hasła: nowe hasło, wylogowanie starych sesji i od razu logowanie
-- `app/login/`: strona logowania, formularz, akcje i walidacja
+- `app/wycena/`: publiczny formularz wyceny na stronie fikcyjnej firmy SłonecznaMoc: zgłoszenie od razu zakłada lead ze źródłem „Formularz” w puli nieprzypisanych; walidacja w `validation.ts` korzysta z reguł pól panelu „Nowy lead”, a strona jest statyczna poza ukrytym polem z podpisanym czasem otwarcia
+- `app/login/`: strona logowania, formularz, akcje i walidacja (w trybie demo z linkiem do formularza wyceny)
 - `app/api/auth/[...all]`: endpoint Better Auth; `app/api/cron/reset-demo`: reset danych demo
 - `components/ui/`: komponenty na bazie Base UI, ostylowane tokenami z Figmy (m.in. `modal.tsx`, okno na środku ekranu)
-- `lib/dal/`: dostęp do sesji i danych z kontrolą uprawnień (zmiany leada w transakcjach razem z wpisem w historii), jedyne miejsce, z którego strony o nie pytają (szef widzi wszystkie leady, handlowiec tylko swoje); `import.ts` zapisuje import w jednej transakcji razem z rekordem w `lead_import`; `team.ts` zarządza kontami (blokuje zmieniane konto razem z aktywnymi szefami, żeby zespół nie został bez szefa); `invite.ts` i `password-reset.ts` działają bez sesji, a uprawnieniem jest token z linku (`link-token.ts`, w bazie tylko jego skrót SHA-256)
+- `lib/dal/`: dostęp do sesji i danych z kontrolą uprawnień (zmiany leada w transakcjach razem z wpisem w historii), jedyne miejsce, z którego strony o nie pytają (szef widzi wszystkie leady, handlowiec tylko swoje); `import.ts` zapisuje import w jednej transakcji razem z rekordem w `lead_import`; `team.ts` zarządza kontami (blokuje zmieniane konto razem z aktywnymi szefami, żeby zespół nie został bez szefa); `invite.ts` i `password-reset.ts` działają bez sesji, a uprawnieniem jest token z linku (`link-token.ts`, w bazie tylko jego skrót SHA-256); `public-lead.ts` zapisuje lead z formularza wyceny, też bez sesji, więc sam pilnuje limitu zgłoszeń (tabela `form_submission` ze skrótem HMAC adresu IP, wiersze sprzed doby znikają przy kolejnym zgłoszeniu)
+- `lib/public-form.ts`: ochrona formularza wyceny przed spamem: pole-pułapka, podpisany czas otwarcia (wysłanie szybciej niż w 3 s albo po dobie jest odrzucane) i limity (5 zgłoszeń na godzinę z jednego IP, 200 na godzinę łącznie)
 - `lib/leads.ts`: statusy, źródła i opis terminu kontaktu; `lib/dates.ts`: daty w polskiej strefie czasowej
 - `lib/team.ts`: reguły zespołu wspólne dla menu i serwera (kogo można dezaktywować, zmienić mu rolę albo dać link do hasła), ważność zaproszeń, „ostatnio aktywny”; `lib/password.ts`: wymagania co do nowego hasła
 - `lib/dashboard.ts`: okresy dashboardu, procenty i porównania z poprzednim okresem (liczby liczy `lib/dal/dashboard.ts`)
 - `lib/auth.ts`: konfiguracja Better Auth; `lib/db/`: schemat i klient Drizzle
-- `lib/demo.ts`, `lib/demo-leads.ts`, `lib/demo-reset.ts`: konta, leady i reset danych demo (także zespół: przykładowe nieaktywne konto i oczekujące zaproszenie, a konta założone z zaproszeń przez odwiedzających znikają)
-- `proxy.ts`: szybkie przekierowanie niezalogowanych na `/login` (poza stronami z linków zaproszenia i zmiany hasła)
+- `lib/demo.ts`, `lib/demo-leads.ts`, `lib/demo-reset.ts`: konta, leady i reset danych demo (także zespół: przykładowe nieaktywne konto i oczekujące zaproszenie, a konta założone z zaproszeń przez odwiedzających znikają; zeruje się też limit formularza wyceny)
+- `proxy.ts`: szybkie przekierowanie niezalogowanych na `/login` (poza formularzem wyceny i stronami z linków zaproszenia i zmiany hasła)
 - `public/przyklad-importu.xlsx`: przykładowy arkusz do importu (fikcyjne leady, dwa numery już obecne w demo, powtórka w pliku i błędne wiersze)
 - `drizzle/`: migracje SQL (0002 jest pisana ręcznie: rozszerzenia `pg_trgm` i `unaccent` do wyszukiwania)
 

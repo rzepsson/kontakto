@@ -225,6 +225,17 @@ export const lead = pgTable(
   ],
 );
 
+// Zgłoszenia z publicznego formularza (/wycena), tylko na potrzeby limitu: ile zapytań przyszło z jednego
+// adresu IP w ostatniej godzinie. Zamiast adresu trzymamy jego skrót HMAC z sekretem aplikacji, a wiersze
+// starsze niż doba usuwa każde kolejne zgłoszenie (lib/dal/public-lead.ts).
+// Bez indeksów: globalny limit zgłoszeń na godzinę razy doba to najwyżej kilka tysięcy wierszy,
+// a przy takiej tabeli Postgres i tak wybiera pełny odczyt (sprawdzone EXPLAIN ANALYZE).
+export const formSubmission = pgTable("form_submission", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ipHash: text("ip_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // Historia leada: notatki z rozmów i zdarzenia (zmiana statusu, przypisania, terminu).
 // Zdarzenia tylko dopisujemy, nigdy nie edytujemy, więc to też ślad, kto co zmienił.
 export const activityType = pgEnum("activity_type", ACTIVITY_TYPES);

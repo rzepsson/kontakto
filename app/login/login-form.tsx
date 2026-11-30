@@ -2,6 +2,7 @@
 
 import { Form } from "@base-ui/react/form";
 import { CircleAlert, LayoutDashboard, Phone } from "lucide-react";
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
@@ -83,6 +84,13 @@ export function DemoLogin() {
           Wejdź jako handlowiec
         </Button>
       </form>
+      <p className="text-small text-fg-secondary">
+        Możesz też wysłać zapytanie jako klient z{" "}
+        <Link href="/wycena" className="font-medium text-fg-brand underline-offset-2 hover:underline">
+          formularza na stronie firmy
+        </Link>
+        , a potem znaleźć je jako szef w widoku „Nieprzypisane”.
+      </p>
     </section>
   );
 }

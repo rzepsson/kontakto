@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq, inArray, notInArray, sql } from "drizzle-orm";
 import { db } from "./db";
-import { lead, leadActivity, leadImport, passwordReset, teamInvite, user } from "./db/schema";
+import { formSubmission, lead, leadActivity, leadImport, passwordReset, teamInvite, user } from "./db/schema";
 import { DEMO_INVITE, DEMO_USERS } from "./demo";
 import { buildDemoActivity, buildDemoLeads } from "./demo-leads";
 import { INVITE_TTL_HOURS } from "./team";
@@ -43,6 +43,8 @@ export async function resetDemoData(now = new Date()): Promise<DemoResetResult> 
     await tx.delete(teamInvite);
     // Linki do zmiany hasła też, żeby link sprzed resetu nie działał już po nim.
     await tx.delete(passwordReset);
+    // Limit formularza wyceny też od zera, żeby kolejny odwiedzający mógł go wypróbować.
+    await tx.delete(formSubmission);
     await tx.delete(user).where(notInArray(user.email, demoEmails));
     await tx.insert(teamInvite).values(buildDemoInvite(userIds[DEMO_USERS[0].email], now));
     const inserted = await tx

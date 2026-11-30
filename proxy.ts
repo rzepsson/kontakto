@@ -6,8 +6,13 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const hasSession = Boolean(getSessionCookie(request));
   const { pathname } = request.nextUrl;
-  // Linki z zaproszenia i do zmiany hasła otwiera ktoś, kto nie jest (albo nie może się) zalogować.
-  const isPublic = pathname === "/login" || pathname.startsWith("/zaproszenie/") || pathname.startsWith("/nowe-haslo/");
+  // Linki z zaproszenia i do zmiany hasła otwiera ktoś, kto nie jest (albo nie może się) zalogować,
+  // a formularz wyceny to strona firmy dla klientów.
+  const isPublic =
+    pathname === "/login" ||
+    pathname === "/wycena" ||
+    pathname.startsWith("/zaproszenie/") ||
+    pathname.startsWith("/nowe-haslo/");
 
   // Zalogowanych celowo nie odsyłamy z /login dalej. Przy nieważnym (np. wygasłym) ciasteczku
   // proxy uznałoby ich za zalogowanych, a strona za nie i powstałaby pętla przekierowań.
