@@ -21,10 +21,12 @@ export function SidebarNav({ counts, isManager }: { counts: LeadCounts; isManage
   const pathname = usePathname();
   const currentView = useSearchParams().get("widok");
   const onLeads = pathname === "/leady";
+  // Karta leada (/leady/…) też należy do sekcji „Leady”.
+  const inLeads = onLeads || pathname.startsWith("/leady/");
 
   return (
     <nav aria-label="Główna" className="flex flex-col gap-px">
-      <NavItem href="/leady" icon={List} label="Leady" active={onLeads && !currentView} />
+      <NavItem href="/leady" icon={List} label="Leady" active={inLeads && !(onLeads && currentView)} />
 
       <h2 className="px-2 pt-5 pb-1.5 text-caption text-fg-muted">Widoki</h2>
       {VIEWS.filter((item) => item.param && (isManager || !item.managerOnly)).map((item) => (

@@ -245,7 +245,9 @@ function LeadsTable({ leads, showOwner, emptyText }: { leads: LeadListItem[]; sh
             <td className={cell}>
               <span className="flex items-center gap-1.5">
                 <Avatar name={lead.name} />
-                <span className="truncate font-medium">{lead.name}</span>
+                <Link href={`/leady/${lead.id}`} className="truncate font-medium outline-none hover:underline focus-visible:underline">
+                  {lead.name}
+                </Link>
               </span>
             </td>
             <td className={cell}>

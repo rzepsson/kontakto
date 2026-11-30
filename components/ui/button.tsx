@@ -14,24 +14,31 @@ const sizes = {
   sm: "h-7 gap-1.5 px-2.5 [&_svg]:size-3.5",
 } as const;
 
+export type ButtonVariant = keyof typeof variants;
+export type ButtonSize = keyof typeof sizes;
+
+/** Klasy przycisku, także dla linków, które mają wyglądać jak przycisk (np. „Zadzwoń” jako tel:). */
+export function buttonClassName({
+  variant = "primary",
+  size = "md",
+  className,
+}: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
+  return cn(
+    "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-label whitespace-nowrap transition-colors select-none",
+    "outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
+    "data-disabled:cursor-not-allowed data-disabled:border-transparent data-disabled:bg-subtle data-disabled:text-fg-muted data-disabled:shadow-none",
+    variants[variant],
+    sizes[size],
+    className,
+  );
+}
+
 export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, "className"> & {
   className?: string;
-  variant?: keyof typeof variants;
-  size?: keyof typeof sizes;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
 };
 
-export function Button({ variant = "primary", size = "md", className, ...props }: ButtonProps) {
-  return (
-    <BaseButton
-      className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-label whitespace-nowrap transition-colors select-none",
-        "outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
-        "data-disabled:cursor-not-allowed data-disabled:border-transparent data-disabled:bg-subtle data-disabled:text-fg-muted data-disabled:shadow-none",
-        variants[variant],
-        sizes[size],
-        className,
-      )}
-      {...props}
-    />
-  );
+export function Button({ variant, size, className, ...props }: ButtonProps) {
+  return <BaseButton className={buttonClassName({ variant, size, className })} {...props} />;
 }

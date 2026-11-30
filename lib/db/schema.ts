@@ -3,13 +3,14 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { LEAD_SOURCES, LEAD_STATUSES } from "../leads";
+import { ACTIVITY_TYPES, LEAD_SOURCES, LEAD_STATUSES, type ActivityData } from "../leads";
 
 // Role w Kontakto: szef widzi wszystkie leady, handlowiec tylko swoje.
 export const userRole = pgEnum("user_role", ["manager", "rep"]);
@@ -145,4 +146,32 @@ export const lead = pgTable(
     // Od Postgresa 14 ten sam indeks obsługuje też porównanie `=`, więc wystarczy do szukania duplikatów.
     index("lead_phone_digits_search_idx").using("gin", table.phoneDigits.op("gin_trgm_ops")),
   ],
+);
+
+// Historia leada: notatki z rozmów i zdarzenia (zmiana statusu, przypisania, terminu).
+// Zdarzenia tylko dopisujemy, nigdy nie edytujemy, więc to też ślad, kto co zmienił.
+export const activityType = pgEnum("activity_type", ACTIVITY_TYPES);
+
+export const leadActivity = pgTable(
+  "lead_activity",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    leadId: uuid("lead_id")
+      .notNull()
+      .references(() => lead.id, { onDelete: "cascade" }),
+    // Kto to zrobił. Null przy zdarzeniach bez autora (np. lead z formularza) albo po usunięciu konta.
+    actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+    type: activityType("type").notNull(),
+    // Treść notatki. Przy zdarzeniach pusta.
+    body: text("body"),
+    // Szczegóły zdarzenia, np. { from: "new", to: "contact" }. Kształt zależy od `type` (ActivityData w lib/leads.ts).
+    // Nazwiska zapisujemy tak, jak brzmiały w chwili zdarzenia, bo historia ma pokazywać ówczesny stan.
+    data: jsonb("data").$type<ActivityData>(),
+    // clock_timestamp(), a nie now(): now() to czas początku transakcji, więc notatka i ustawiony
+    // razem z nią termin dostałyby identyczny czas, a ich kolejność w historii byłaby przypadkowa.
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [index("lead_activity_lead_idx").on(table.leadId, table.createdAt.desc())],
 );

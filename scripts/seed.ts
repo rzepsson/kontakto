@@ -2,13 +2,13 @@
 // Można je puszczać wielokrotnie:
 // - istniejącym kontom ustawiamy hasło z DEMO_PASSWORD, bo inaczej po zmianie hasła w .env
 //   przyciski demo przestałyby działać,
-// - leady są za każdym razem kasowane i wgrywane od nowa (to samo zrobi nocny reset demo).
+// - leady i ich historia są za każdym razem kasowane i wgrywane od nowa (to samo zrobi nocny reset demo).
 import "dotenv/config";
 import { auth } from "../lib/auth";
 import { db } from "../lib/db";
-import { lead } from "../lib/db/schema";
+import { lead, leadActivity } from "../lib/db/schema";
 import { DEMO_USERS } from "../lib/demo";
-import { buildDemoLeads } from "../lib/demo-leads";
+import { buildDemoActivity, buildDemoLeads } from "../lib/demo-leads";
 
 async function main() {
   const password = process.env.DEMO_PASSWORD;
@@ -42,12 +42,19 @@ async function main() {
     console.log(`+ ${demo.email} (${demo.role})`);
   }
 
-  const leads = buildDemoLeads(userIds, new Date());
-  await db.transaction(async (tx) => {
+  const now = new Date();
+  const { leadCount, activityCount } = await db.transaction(async (tx) => {
+    // Historia znika razem z leadami (ON DELETE CASCADE).
     await tx.delete(lead);
-    await tx.insert(lead).values(leads);
+    const inserted = await tx
+      .insert(lead)
+      .values(buildDemoLeads(userIds, now))
+      .returning({ id: lead.id, name: lead.name });
+    const activity = buildDemoActivity(inserted, userIds, now);
+    await tx.insert(leadActivity).values(activity);
+    return { leadCount: inserted.length, activityCount: activity.length };
   });
-  console.log(`+ leady demo: ${leads.length}`);
+  console.log(`+ leady demo: ${leadCount}, wpisy w historii: ${activityCount}`);
 }
 
 main()

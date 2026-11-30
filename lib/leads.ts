@@ -24,6 +24,16 @@ export const SOURCE_LABEL: Record<LeadSource, string> = {
   referral: "Polecenie",
 };
 
+export const ACTIVITY_TYPES = ["created", "note", "status_changed", "owner_changed", "next_contact_set"] as const;
+export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+
+/** Szczegóły zdarzenia w historii leada, zależnie od jego typu. Notatka ma tylko treść, bez szczegółów. */
+export type ActivityData =
+  | { source: LeadSource; consent: boolean } // created
+  | { from: LeadStatus; to: LeadStatus } // status_changed
+  | { ownerName: string | null } // owner_changed (null = lead wrócił do puli)
+  | { at: string | null }; // next_contact_set (ISO albo null = termin usunięty)
+
 /** Leady zamknięte (umowa albo utracony) nie mają już następnego kontaktu i nie trafiają do „Zaległych”. */
 export const CLOSED_STATUSES = ["won", "lost"] as const satisfies readonly LeadStatus[];
 

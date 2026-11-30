@@ -1,6 +1,6 @@
-import { atLocalTime } from "./dates";
+import { atLocalTime, TIME_ZONE } from "./dates";
 import { DEMO_USERS } from "./demo";
-import type { LeadSource, LeadStatus } from "./leads";
+import type { ActivityData, ActivityType, LeadSource, LeadStatus } from "./leads";
 
 // Fikcyjne leady do wersji demo. Terminy kontaktów są liczone względem chwili wgrania danych,
 // więc po każdym resecie lista wygląda „na dziś”: kilka kontaktów na dziś, kilka zaległych itd.
@@ -55,10 +55,40 @@ const LEADS: DemoLead[] = [
   { name: "Iwona Fikcyjna", status: "contact", owner: "bartek", next: [2, "16:30"], interest: "Fotowoltaika", city: "Bielawa", source: "import", createdDaysAgo: 6 },
 ];
 
+// Notatki z rozmów do części leadów (od najstarszej). Reszta ma tylko zdarzenia.
+const NOTES: Record<string, string[]> = {
+  "Anna Przykładowa": [
+    "Nie odebrała. Oddzwoni po 17:00. Pyta o dofinansowanie z programu Czyste Powietrze i o termin audytu.",
+  ],
+  "Piotr Próbny": [
+    "Audyt dachu zrobiony, 8 kWp mieści się bez problemu, dach na południe.",
+    "Oferta wysłana mailem. Porównuje z jedną konkurencyjną, decyzja w tym tygodniu.",
+  ],
+  "Maria Demo": ["Ma już fotowoltaikę od 2021 r., chce dołożyć magazyn energii ok. 10 kWh."],
+  "Ewelina Testowa": ["Polecona przez sąsiada, który ma u nas instalację z zeszłego roku."],
+  "Krzysztof Przykład": ["Umowa podpisana, montaż zaplanowany na przyszły miesiąc."],
+  "Zofia Wzorcowa": ["Rozmowa krótka, była w pracy. Prosi o kontakt po weekendzie."],
+  "Agnieszka Próbna": ["Rezygnuje, wybrała tańszą ofertę bez audytu."],
+};
+
+const HOUR_MS = 60 * 60 * 1000;
+
+function nextContactFor(demo: DemoLead, now: Date) {
+  return demo.next ? atLocalTime(now, demo.next[0], demo.next[1]) : null;
+}
+
+function createdAtFor(demo: DemoLead, now: Date) {
+  // Nawet „dzisiejsze” leady powstały kilka godzin temu, a każdy co najmniej 3 godziny przed
+  // terminem kontaktu, żeby cała historia zmieściła się przed „teraz” i przed tym terminem.
+  const created = now.getTime() - demo.createdDaysAgo * 24 * HOUR_MS - 3 * HOUR_MS;
+  const due = nextContactFor(demo, now)?.getTime() ?? Infinity;
+  return new Date(Math.min(created, due - 3 * HOUR_MS));
+}
+
 /** Gotowe wiersze do tabeli `lead`. `ownerIds` mapuje e-mail handlowca na id jego konta. */
 export function buildDemoLeads(ownerIds: Record<string, string>, now: Date) {
   return LEADS.map((demo, index) => {
-    const createdAt = new Date(now.getTime() - demo.createdDaysAgo * 24 * 60 * 60 * 1000);
+    const createdAt = createdAtFor(demo, now);
     return {
       name: demo.name,
       phone: `500 000 ${String(index + 1).padStart(3, "0")}`,
@@ -68,7 +98,7 @@ export function buildDemoLeads(ownerIds: Record<string, string>, now: Date) {
       status: demo.status,
       source: demo.source,
       ownerId: demo.owner ? ownerIds[OWNER_EMAIL[demo.owner]] : null,
-      nextContactAt: demo.next ? atLocalTime(now, demo.next[0], demo.next[1]) : null,
+      nextContactAt: nextContactFor(demo, now),
       nextContactNote: demo.note ?? null,
       offerValue: demo.offerValue ?? null,
       // Leady z formularza mają zgodę RODO zaznaczoną przy wysyłce, pozostałe tylko część.
@@ -78,11 +108,112 @@ export function buildDemoLeads(ownerIds: Record<string, string>, now: Date) {
   });
 }
 
+type ActivityRow = {
+  leadId: string;
+  actorId: string | null;
+  type: ActivityType;
+  body: string | null;
+  data: ActivityData | null;
+  createdAt: Date;
+};
+
+/**
+ * Historia do leadów demo, już wgranych do bazy (potrzebne są ich id).
+ * Zdarzenia rozkładamy w czasie od utworzenia leada do „teraz”, w kolejności, w jakiej działoby się to naprawdę.
+ */
+export function buildDemoActivity(
+  leads: { id: string; name: string }[],
+  userIds: Record<string, string>,
+  now: Date,
+): ActivityRow[] {
+  const managerId = userIds[DEMO_USERS[0].email];
+  const rows: ActivityRow[] = [];
+
+  for (const { id: leadId, name } of leads) {
+    const demo = LEADS.find((item) => item.name === name);
+    if (!demo) continue;
+
+    const createdAt = createdAtFor(demo, now);
+    const due = nextContactFor(demo, now);
+    const ownerId = demo.owner ? userIds[OWNER_EMAIL[demo.owner]] : null;
+    const ownerName = demo.owner ? DEMO_USERS.find((user) => user.email === OWNER_EMAIL[demo.owner!])!.name : null;
+
+    // Najpierw sama lista zdarzeń, czasy dopiero potem. Lead z formularza „zakłada się sam”, resztę wpisuje szef.
+    const events: Omit<ActivityRow, "leadId" | "createdAt">[] = [];
+    if (ownerName) events.push({ actorId: managerId, type: "owner_changed", body: null, data: { ownerName } });
+    for (const [from, to] of statusPath(demo.status)) {
+      events.push({ actorId: ownerId, type: "status_changed", body: null, data: { from, to } });
+    }
+    if (due) events.push({ actorId: ownerId ?? managerId, type: "next_contact_set", body: null, data: { at: due.toISOString() } });
+    for (const body of NOTES[name] ?? []) events.push({ actorId: ownerId, type: "note", body, data: null });
+
+    rows.push({
+      leadId,
+      actorId: demo.source === "form" ? null : managerId,
+      type: "created",
+      body: null,
+      data: { source: demo.source, consent: demo.source === "form" || LEADS.indexOf(demo) % 2 === 0 },
+      createdAt,
+    });
+
+    // Zdarzenia do ustawienia terminu włącznie muszą zmieścić się przed tym terminem (jeśli już minął),
+    // notatki po nim tylko przed „teraz”.
+    const setIndex = events.findIndex((event) => event.type === "next_contact_set");
+    const beforeDue = setIndex === -1 ? events.length : setIndex + 1;
+    const dueLimit = new Date(Math.min(now.getTime(), due?.getTime() ?? Infinity) - 30 * 60 * 1000);
+    const times = [
+      ...spreadInTime(createdAt, dueLimit, beforeDue),
+      ...spreadInTime(dueLimit, new Date(now.getTime() - 5 * 60 * 1000), events.length - beforeDue),
+    ];
+    events.forEach((event, index) => rows.push({ ...event, leadId, createdAt: times[index] }));
+  }
+
+  return rows;
+}
+
+/**
+ * `count` chwil równo rozłożonych między `from` a `to` (bez samego `from`), przesuniętych
+ * w godziny pracy (8–18), jeśli to możliwe bez psucia kolejności. Ludzie nie dzwonią do klientów o 3 w nocy.
+ */
+const hourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "numeric", hourCycle: "h23" });
+
+function spreadInTime(from: Date, to: Date, count: number): Date[] {
+  const times: Date[] = [];
+  let last = from.getTime();
+  for (let i = 1; i <= count; i++) {
+    const even = from.getTime() + ((to.getTime() - from.getTime()) * i) / (count + 1);
+    const hour = Number(hourFormat.format(even));
+    const shift = hour < 8 ? (8 - hour) * HOUR_MS : hour >= 18 ? -(hour - 17) * HOUR_MS : 0;
+    const shifted = even + shift;
+    const time = shifted > last && shifted < to.getTime() ? shifted : Math.max(even, last + 60 * 1000);
+    times.push(new Date(time));
+    last = time;
+  }
+  return times;
+}
+
+/** Kolejne zmiany statusu, którymi lead doszedł do obecnego, np. offer → [[new, contact], [contact, offer]]. */
+function statusPath(status: LeadStatus): [LeadStatus, LeadStatus][] {
+  switch (status) {
+    case "new":
+      return [];
+    case "contact":
+      return [["new", "contact"]];
+    case "offer":
+      return [["new", "contact"], ["contact", "offer"]];
+    case "won":
+      return [["new", "contact"], ["contact", "offer"], ["offer", "won"]];
+    case "lost":
+      return [["new", "contact"], ["contact", "lost"]];
+  }
+}
+
 /** „Anna Przykładowa” → „anna.przykladowa” (do fikcyjnych adresów e-mail). */
 function slug(name: string) {
   return name
     .toLowerCase()
     .replace(/ł/g, "l")
+    // NFD rozbija „ó” na „o” + znak akcentu, a ten zakres usuwa same akcenty.
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/\s+/g, ".");
