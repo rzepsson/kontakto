@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "./db";
-import { lead, leadActivity, user } from "./db/schema";
+import { lead, leadActivity, leadImport, user } from "./db/schema";
 import { DEMO_USERS } from "./demo";
 import { buildDemoActivity, buildDemoLeads } from "./demo-leads";
 
@@ -35,6 +35,8 @@ export async function resetDemoData(now = new Date()): Promise<DemoResetResult> 
     }
 
     await tx.delete(lead);
+    // Rejestr importów też od zera, inaczej po każdym resecie zostawałyby wpisy bez leadów.
+    await tx.delete(leadImport);
     const inserted = await tx
       .insert(lead)
       .values(buildDemoLeads(userIds, now))

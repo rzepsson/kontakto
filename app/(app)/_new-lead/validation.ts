@@ -12,7 +12,11 @@ const optionalText = (max: number, message: string) =>
     .max(max, message)
     .transform((value) => value || undefined);
 
-const newLeadSchema = z.object({
+/**
+ * Reguły pól wspólne dla formularza i importu z Excela (app/(app)/import), żeby lead z pliku
+ * przechodził dokładnie te same sprawdzenia co wpisany ręcznie.
+ */
+export const leadFields = {
   name: z.string().trim().min(2, "Podaj imię i nazwisko.").max(120, "Najwyżej 120 znaków."),
   phone: z
     .string()
@@ -29,13 +33,21 @@ const newLeadSchema = z.object({
     .transform((value) => value || undefined)
     .pipe(z.email("Nieprawidłowy adres e-mail.").optional()),
   city: optionalText(100, "Najwyżej 100 znaków."),
+  note: optionalText(5000, "Notatka może mieć najwyżej 5000 znaków."),
+};
+
+const newLeadSchema = z.object({
+  name: leadFields.name,
+  phone: leadFields.phone,
+  email: leadFields.email,
+  city: leadFields.city,
   interest: z
     .enum(INTERESTS)
     .optional()
     .or(z.literal("").transform(() => undefined)),
   ownerId: z.string().transform((value) => value || null),
   nextContactAt: z.string(),
-  note: optionalText(5000, "Notatka może mieć najwyżej 5000 znaków."),
+  note: leadFields.note,
 });
 
 export type NewLeadInput = Omit<z.output<typeof newLeadSchema>, "nextContactAt"> & { nextContactAt?: Date };

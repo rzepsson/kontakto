@@ -43,6 +43,13 @@
       "when": 1796059649286,
       "tag": "0005_dashboard_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796075219887,
+      "tag": "0006_lead_import",
+      "breakpoints": true
     }
   ]
 }

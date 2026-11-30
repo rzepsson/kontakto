@@ -1,9 +1,10 @@
-import { Calendar, List, MapPin, Phone, Search, SquareKanban, Sun, Users, type LucideIcon } from "lucide-react";
+import { Calendar, List, MapPin, Phone, Search, SquareKanban, Sun, Upload, Users, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { buttonClassName } from "@/components/ui/button";
 import { CountBadge } from "@/components/ui/count-badge";
 import { cn } from "@/lib/cn";
 import {
@@ -14,6 +15,7 @@ import {
   type LeadListItem,
   type LeadView,
 } from "@/lib/dal/leads";
+import { canImport } from "@/lib/dal/import";
 import { getAssignableUsers } from "@/lib/dal/lead";
 import { getCurrentUser } from "@/lib/dal/user";
 import { SOURCE_LABEL } from "@/lib/leads";
@@ -35,7 +37,10 @@ export default function LeadsPage({ searchParams }: PageProps<"/leady">) {
         <Suspense>
           <TotalCount />
         </Suspense>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <Suspense>
+            <ImportLink />
+          </Suspense>
           <Suspense>
             <AddLead />
           </Suspense>
@@ -54,6 +59,16 @@ export default function LeadsPage({ searchParams }: PageProps<"/leady">) {
 async function AddLead() {
   const user = await getCurrentUser();
   return <NewLeadPanel assignable={user.role === "manager" ? await getAssignableUsers() : null} />;
+}
+
+async function ImportLink() {
+  if (!(await canImport())) return null;
+  return (
+    <Link href="/import" className={buttonClassName({ variant: "secondary" })}>
+      <Upload aria-hidden />
+      Importuj
+    </Link>
+  );
 }
 
 async function TotalCount() {

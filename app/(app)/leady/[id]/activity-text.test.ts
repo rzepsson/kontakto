@@ -17,6 +17,16 @@ describe("describeActivity", () => {
     ).toBe("Lead dodany po telefonie: Ewa Demo");
   });
 
+  it("import podaje nazwę pliku, jeśli ją znamy", () => {
+    const data = { source: "import", consent: false, fileName: "leady_listopad.xlsx" } as const;
+    expect(describeActivity({ type: "created", data, actor: { name: "Ewa Demo" } }, now)).toBe(
+      "Lead zaimportowany z pliku leady_listopad.xlsx: Ewa Demo",
+    );
+    expect(describeActivity({ type: "created", data: { source: "import", consent: false }, actor: null }, now)).toBe(
+      "Lead zaimportowany z Excela",
+    );
+  });
+
   it("zmiana statusu i przypisania", () => {
     expect(describeActivity({ type: "status_changed", data: { from: "new", to: "contact" }, actor: kasia }, now)).toBe(
       "Kasia Testowa: status Nowy → Kontakt",

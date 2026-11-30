@@ -54,16 +54,18 @@ Kod używany tylko przez jedną trasę leży obok niej (np. formularz i akcje lo
 - `app/(app)/leady/`: lista leadów z widokami i wyszukiwarką
 - `app/(app)/leady/[id]/`: karta leada (status, notatki, historia, przypisanie) i jej akcje
 - `app/(app)/pipeline/`: tablica leadów według statusu, z przeciąganiem kart i filtrami w adresie
-- `app/(app)/_new-lead/`: panel „Nowy lead” wspólny dla listy i pipeline (folder z `_` nie jest trasą)
+- `app/(app)/_new-lead/`: panel „Nowy lead” wspólny dla listy i pipeline (folder z `_` nie jest trasą); `validation.ts` ma też reguły pól wspólne z importem
+- `app/(app)/import/`: import leadów z .xlsx/.csv (tylko szef): kreator w czterech krokach, odczyt pliku na serwerze (`read-file.ts`, z ochroną przed „bombą zip”), dopasowanie kolumn i walidacja wierszy (`mapping.ts`, ta sama w podglądzie i przy zapisie)
 - `app/login/`: strona logowania, formularz, akcje i walidacja
 - `app/api/auth/[...all]`: endpoint Better Auth; `app/api/cron/reset-demo`: reset danych demo
 - `components/ui/`: komponenty na bazie Base UI, ostylowane tokenami z Figmy
-- `lib/dal/`: dostęp do sesji i danych z kontrolą uprawnień (zmiany leada w transakcjach razem z wpisem w historii), jedyne miejsce, z którego strony o nie pytają (szef widzi wszystkie leady, handlowiec tylko swoje)
+- `lib/dal/`: dostęp do sesji i danych z kontrolą uprawnień (zmiany leada w transakcjach razem z wpisem w historii), jedyne miejsce, z którego strony o nie pytają (szef widzi wszystkie leady, handlowiec tylko swoje); `import.ts` zapisuje import w jednej transakcji razem z rekordem w `lead_import`
 - `lib/leads.ts`: statusy, źródła i opis terminu kontaktu; `lib/dates.ts`: daty w polskiej strefie czasowej
 - `lib/dashboard.ts`: okresy dashboardu, procenty i porównania z poprzednim okresem (liczby liczy `lib/dal/dashboard.ts`)
 - `lib/auth.ts`: konfiguracja Better Auth; `lib/db/`: schemat i klient Drizzle
 - `lib/demo.ts`, `lib/demo-leads.ts`, `lib/demo-reset.ts`: konta, leady i reset danych demo
 - `proxy.ts`: szybkie przekierowanie niezalogowanych na `/login`
+- `public/przyklad-importu.xlsx`: przykładowy arkusz do importu (fikcyjne leady, dwa numery już obecne w demo, powtórka w pliku i błędne wiersze)
 - `drizzle/`: migracje SQL (0002 jest pisana ręcznie: rozszerzenia `pg_trgm` i `unaccent` do wyszukiwania)
 
 Tokeny (kolory, promienie, typografia) są w `app/globals.css` i odpowiadają zmiennym z pliku Figma „Kontakto: CRM do leadów”.

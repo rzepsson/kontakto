@@ -32,7 +32,7 @@ export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 /** Szczegóły zdarzenia w historii leada, zależnie od jego typu. Notatka ma tylko treść, bez szczegółów. */
 export type ActivityData =
-  | { source: LeadSource; consent: boolean } // created
+  | { source: LeadSource; consent: boolean; fileName?: string } // created (fileName przy imporcie)
   | { from: LeadStatus; to: LeadStatus } // status_changed
   | { ownerName: string | null } // owner_changed (null = lead wrócił do puli)
   | { at: string | null }; // next_contact_set (ISO albo null = termin usunięty)

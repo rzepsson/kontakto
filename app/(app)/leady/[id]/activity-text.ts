@@ -23,8 +23,10 @@ export function describeActivity(item: Pick<LeadActivityItem, "type" | "data" | 
 
   switch (item.type) {
     case "created": {
-      const { source, consent } = data as Extract<ActivityData, { source: LeadSource }>;
-      const text = CREATED_TEXT[source] + (consent ? " (zgoda RODO zapisana)" : "");
+      const { source, consent, fileName } = data as Extract<ActivityData, { source: LeadSource }>;
+      // Starsze wpisy z importu (np. z danych demo) nie mają nazwy pliku.
+      const base = source === "import" && fileName ? `Lead zaimportowany z pliku ${fileName}` : CREATED_TEXT[source];
+      const text = base + (consent ? " (zgoda RODO zapisana)" : "");
       return item.actor ? `${text}: ${item.actor.name}` : text;
     }
     case "status_changed": {

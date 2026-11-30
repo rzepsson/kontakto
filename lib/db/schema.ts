@@ -97,6 +97,21 @@ export const verification = pgTable(
 export const leadStatus = pgEnum("lead_status", LEAD_STATUSES);
 export const leadSource = pgEnum("lead_source", LEAD_SOURCES);
 
+// Importy z Excela/CSV: kto, kiedy, z jakiego pliku i z jakim skutkiem. Ślad audytowy, a leady
+// z importu wskazują na swój wpis (lead.import_id), więc wiadomo, skąd się wzięły.
+export const leadImport = pgTable("lead_import", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Null po usunięciu konta, jak w historii leada.
+  actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+  fileName: text("file_name").notNull(),
+  /** Niepuste wiersze z danymi w pliku. */
+  rowCount: integer("row_count").notNull(),
+  importedCount: integer("imported_count").notNull(),
+  skippedDuplicates: integer("skipped_duplicates").notNull(),
+  skippedInvalid: integer("skipped_invalid").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const lead = pgTable(
   "lead",
   {
@@ -123,6 +138,8 @@ export const lead = pgTable(
     offerValue: integer("offer_value"),
     // Kiedy klient zgodził się na przetwarzanie danych (RODO). Null = brak zgody.
     consentAt: timestamp("consent_at", { withTimezone: true }),
+    // Z którego importu pochodzi lead. Bez indeksu: dziś nic nie pyta o leady danego importu.
+    importId: uuid("import_id").references(() => leadImport.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -145,6 +162,9 @@ export const lead = pgTable(
     index("lead_city_search_idx").using("gin", sql`f_unaccent(${table.city}) gin_trgm_ops`),
     // Od Postgresa 14 ten sam indeks obsługuje też porównanie `=`, więc wystarczy do szukania duplikatów.
     index("lead_phone_digits_search_idx").using("gin", table.phoneDigits.op("gin_trgm_ops")),
+    // Import: duplikaty całej paczki numerów naraz (`right(...) = any(...)`). Ostatnie 9 cyfr to phoneKey()
+    // z lib/leads.ts. Do pojedynczego numeru wystarcza indeks wyżej, do tysiąca naraz już nie (lib/dal/import.ts).
+    index("lead_phone_key_idx").on(sql`right(${table.phoneDigits}, 9)`),
     // Dashboard: leady dodane w wybranym okresie i w poprzednim, do porównania.
     index("lead_created_idx").on(table.createdAt),
     // Dashboard: stan otwartych leadów według handlowca (dziś, zaległe, oferty w toku). Częściowy,
