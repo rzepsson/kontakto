@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kontakto
 
-## Getting Started
+CRM do leadów dla małych zespołów sprzedaży (szef + handlowcy). Projekt portfolio i demo pod zlecenia.
 
-First, run the development server:
+Stack: Next.js 16 (App Router, Cache Components), TypeScript, PostgreSQL + Drizzle ORM, Better Auth, Base UI, Tailwind CSS 4.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Uruchomienie lokalne
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Zależności: `pnpm install`
+2. Środowisko: skopiuj `.env.example` do `.env` i uzupełnij `BETTER_AUTH_SECRET` oraz `DEMO_PASSWORD`.
+3. Baza: `docker compose up -d` (Postgres 17 na porcie 5432; dane logowania jak w `.env.example`).
+4. Schemat: `pnpm db:migrate`
+5. Konta demo: `pnpm db:seed` (szef `ewa.demo@example.com`, handlowiec `adam.probny@example.com`, hasło z `DEMO_PASSWORD`).
+6. Start: `pnpm dev` i http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Skrypty
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Skrypt | Opis |
+|---|---|
+| `pnpm dev` / `build` / `start` | Next.js |
+| `pnpm typecheck` / `lint` / `test` | TypeScript, ESLint, Vitest |
+| `pnpm db:generate` | nowa migracja po zmianie `lib/db/schema.ts` |
+| `pnpm db:migrate` | zastosowanie migracji z `drizzle/` |
+| `pnpm db:studio` | podgląd bazy w Drizzle Studio |
+| `pnpm db:seed` | konta demo |
 
-## Learn More
+## Struktura
 
-To learn more about Next.js, take a look at the following resources:
+Kod używany tylko przez jedną trasę leży obok niej (np. formularz i akcje logowania w `app/login/`), a wspólny w `components/` i `lib/`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `app/(app)/`: strony dostępne po zalogowaniu i ich wspólne akcje (np. wylogowanie)
+- `app/login/`: strona logowania, formularz, akcje i walidacja
+- `app/api/auth/[...all]`: endpoint Better Auth
+- `components/ui/`: komponenty na bazie Base UI, ostylowane tokenami z Figmy
+- `lib/dal.ts`: dostęp do sesji i danych z kontrolą uprawnień, jedyne miejsce, z którego strony o nie pytają
+- `lib/auth.ts`: konfiguracja Better Auth; `lib/db/`: schemat i klient Drizzle; `lib/demo.ts`: konta demo
+- `proxy.ts`: szybkie przekierowanie niezalogowanych na `/login`
+- `drizzle/`: migracje SQL
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Tokeny (kolory, promienie, typografia) są w `app/globals.css` i odpowiadają zmiennym z pliku Figma „Kontakto: CRM do leadów”.
