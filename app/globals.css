@@ -1,26 +1,135 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-*: initial;
+
+  /* Primitives */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f3f4f5;
+  --color-neutral-200: #e9eaec;
+  --color-neutral-300: #d9dadd;
+  --color-neutral-500: #75777d;
+  --color-neutral-700: #4a4c52;
+  --color-neutral-900: #1a1b1e;
+  --color-blue-50: #eaf1fe;
+  --color-blue-600: #2d6be0;
+  --color-blue-700: #1f56bd;
+  --color-cyan-50: #e4f6f9;
+  --color-cyan-700: #0a6b80;
+  --color-green-50: #e9f6ee;
+  --color-green-700: #0e5a33;
+  --color-amber-50: #fef4df;
+  --color-amber-500: #e8a317;
+  --color-amber-700: #94600a;
+  --color-violet-50: #f2edfe;
+  --color-violet-700: #5e35b5;
+  --color-red-50: #fdedec;
+  --color-red-600: #d83a34;
+  --color-red-700: #b02d28;
+
+  /* Tła */
+  --color-app: var(--color-neutral-0);
+  --color-surface: var(--color-neutral-0);
+  --color-subtle: var(--color-neutral-100);
+  --color-hover: var(--color-neutral-50);
+  --color-sidebar: var(--color-neutral-50);
+  --color-sidebar-active: var(--color-neutral-200);
+  --color-inverse: var(--color-neutral-900);
+  --color-brand: var(--color-blue-600);
+  --color-brand-hover: var(--color-blue-700);
+  --color-brand-subtle: var(--color-blue-50);
+  --color-accent: var(--color-amber-500);
+  --color-accent-subtle: var(--color-amber-50);
+  --color-danger: var(--color-red-600);
+  --color-danger-hover: var(--color-red-700);
+  --color-danger-subtle: var(--color-red-50);
+
+  /* Tekst */
+  --color-fg: var(--color-neutral-900);
+  --color-fg-secondary: var(--color-neutral-700);
+  --color-fg-muted: var(--color-neutral-500);
+  --color-fg-on-brand: var(--color-neutral-0);
+  --color-fg-brand: var(--color-blue-700);
+  --color-fg-danger: var(--color-red-600);
+  --color-fg-accent: var(--color-amber-700);
+
+  /* Obramowania */
+  --color-border: var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-300);
+  --color-border-focus: var(--color-blue-600);
+  --color-border-danger: var(--color-red-600);
+
+  /* Statusy leada */
+  --color-status-new-bg: var(--color-cyan-50);
+  --color-status-new-fg: var(--color-cyan-700);
+  --color-status-contact-bg: var(--color-amber-50);
+  --color-status-contact-fg: var(--color-amber-700);
+  --color-status-offer-bg: var(--color-violet-50);
+  --color-status-offer-fg: var(--color-violet-700);
+  --color-status-won-bg: var(--color-green-50);
+  --color-status-won-fg: var(--color-green-700);
+  --color-status-lost-bg: var(--color-neutral-100);
+  --color-status-lost-fg: var(--color-neutral-700);
+
+  /* Promienie */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  /* Cienie */
+  --shadow-sm: 0 1px 2px rgb(26 27 30 / 0.05);
+  --shadow-md: 0 0 0 1px rgb(26 27 30 / 0.04), 0 2px 6px rgb(26 27 30 / 0.06);
+  --shadow-lg: 0 0 0 1px rgb(26 27 30 / 0.06), 0 8px 24px -4px rgb(26 27 30 / 0.12);
+
+  /* Typografia */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --text-h1: 24px;
+  --text-h1--line-height: 30px;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 600;
+  --text-h2: 18px;
+  --text-h2--line-height: 24px;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h2--font-weight: 600;
+  --text-h3: 15px;
+  --text-h3--line-height: 20px;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h3--font-weight: 600;
+  --text-kpi: 28px;
+  --text-kpi--line-height: 32px;
+  --text-kpi--letter-spacing: -0.025em;
+  --text-kpi--font-weight: 600;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-body--letter-spacing: -0.005em;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-small--letter-spacing: -0.003em;
+  --text-label: 13px;
+  --text-label--line-height: 16px;
+  --text-label--letter-spacing: -0.003em;
+  --text-label--font-weight: 500;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-app font-sans text-body text-fg antialiased;
+  }
+
+  ::selection {
+    @apply bg-brand-subtle;
+  }
 }
