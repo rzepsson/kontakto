@@ -52,22 +52,32 @@ const dayMonthFormat = new Intl.DateTimeFormat("pl-PL", { timeZone: TIME_ZONE, d
 
 /**
  * Tekst do kolumny „Następny kontakt”, np. „Dziś, 10:30”, „Zaległy: wczoraj”, „śr., 3 gru”.
+ * Na kartach pipeline (`compact`) zaległe są krócej: „wczoraj”, „3 dni temu”, bo kolor i ikona
+ * już mówią, że to zaległość.
  * `now` jest parametrem, żeby dało się to przetestować bez podmieniania zegara.
  */
 export function describeNextContact(
   at: Date | null,
   status: LeadStatus,
   now: Date,
+  { compact = false } = {},
 ): { tone: NextContactTone; label: string } {
   if (isClosed(status)) return { tone: "closed", label: "—" };
   if (!at) return { tone: "unset", label: "Nie ustawiono" };
 
   const days = daysFrom(now, at);
-  if (days === -1) return { tone: "overdue", label: "Zaległy: wczoraj" };
-  if (days < -1) return { tone: "overdue", label: `Zaległy: ${-days} dni` };
+  if (days === -1) return { tone: "overdue", label: compact ? "wczoraj" : "Zaległy: wczoraj" };
+  if (days < -1) return { tone: "overdue", label: compact ? `${-days} dni temu` : `Zaległy: ${-days} dni` };
   if (days === 0) return { tone: "today", label: `Dziś, ${timeFormat.format(at)}` };
   if (days === 1) return { tone: "planned", label: `jutro, ${timeFormat.format(at)}` };
   return { tone: "planned", label: `${weekdayFormat.format(at)}, ${dayMonthFormat.format(at)}` };
+}
+
+const plnFormat = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN", maximumFractionDigits: 0 });
+
+/** Kwota oferty w złotych, np. „32 900 zł”. */
+export function formatPln(value: number) {
+  return plnFormat.format(value);
 }
 
 /**

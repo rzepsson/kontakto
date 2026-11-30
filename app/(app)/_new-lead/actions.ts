@@ -2,9 +2,10 @@
 
 import { redirect, unstable_rethrow } from "next/navigation";
 import { createLead, findLeadByPhone, LeadChangeError, type PhoneDuplicate } from "@/lib/dal/lead";
-import { parseNewLead } from "./new-lead";
+import { parseNewLead } from "./validation";
 
-// Akcje listy leadów. Sprawdzanie danych jest w new-lead.ts, uprawnienia i zapis w lib/dal/lead.ts.
+// Dodawanie leada (panel na liście i na pipeline). Sprawdzanie danych jest w validation.ts,
+// uprawnienia i zapis w lib/dal/lead.ts.
 
 export type NewLeadState = {
   /** Błędy przypisane do pól formularza (klucz = `name` pola). */

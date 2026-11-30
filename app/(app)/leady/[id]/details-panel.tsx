@@ -18,7 +18,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
 import { formatDate, formatRelativeDateTime } from "@/lib/dates";
 import type { LeadDetails } from "@/lib/dal/lead";
-import { describeNextContact, type LeadSource } from "@/lib/leads";
+import { describeNextContact, formatPln, type LeadSource } from "@/lib/leads";
 import { StatusBadge } from "../status-badge";
 import { OwnerSelect } from "./owner-select";
 
@@ -29,7 +29,6 @@ const SOURCE_LONG: Record<LeadSource, string> = {
   referral: "Polecenie",
 };
 
-const money = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN", maximumFractionDigits: 0 });
 
 /** Prawa kolumna karty: wszystkie pola leada w jednym miejscu. */
 export function DetailsPanel({
@@ -100,7 +99,7 @@ export function DetailsPanel({
           {lead.interest ?? <Empty />}
         </Row>
         <Row icon={TrendingUp} label="Wartość oferty">
-          {lead.offerValue !== null ? <span className="tabular-nums">{money.format(lead.offerValue)}</span> : <Empty />}
+          {lead.offerValue !== null ? <span className="tabular-nums">{formatPln(lead.offerValue)}</span> : <Empty />}
         </Row>
         <Row icon={List} label="Źródło">
           {SOURCE_LONG[lead.source]}

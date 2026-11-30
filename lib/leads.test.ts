@@ -22,6 +22,15 @@ describe("describeNextContact", () => {
     expect(describeNextContact(atLocalTime(now, -3, "10:00"), "new", now).label).toBe("Zaległy: 3 dni");
   });
 
+  it("na kartach pipeline zaległe opisuje krócej", () => {
+    expect(describeNextContact(atLocalTime(now, -1, "10:30"), "contact", now, { compact: true }).label).toBe("wczoraj");
+    expect(describeNextContact(atLocalTime(now, -3, "10:30"), "contact", now, { compact: true })).toEqual({
+      tone: "overdue",
+      label: "3 dni temu",
+    });
+    expect(describeNextContact(atLocalTime(now, 0, "10:30"), "new", now, { compact: true }).label).toBe("Dziś, 10:30");
+  });
+
   it("jutro i dalsze terminy", () => {
     expect(describeNextContact(atLocalTime(now, 1, "9:00"), "offer", now).label).toBe("jutro, 9:00");
     expect(describeNextContact(atLocalTime(now, 2, "10:00"), "offer", now).label).toBe("śr., 2 gru");

@@ -72,6 +72,12 @@ export function formatRelativeDateTime(date: Date, now: Date): string {
   return `${sameYear ? dayMonthFormat.format(date) : fullDateFormat.format(date)}, ${time}`;
 }
 
+/** Sam dzień: „25.11” (z rokiem, gdy inny niż bieżący), np. „podpisana 25.11”. */
+export function formatDayMonth(date: Date, now: Date): string {
+  const sameYear = ymdFormat.format(date).slice(0, 4) === ymdFormat.format(now).slice(0, 4);
+  return sameYear ? dayMonthFormat.format(date) : fullDateFormat.format(date);
+}
+
 /** Dzień i godzina bez słów typu „wczoraj”: „27.11, 11:20” (z rokiem, gdy inny niż bieżący). Do historii. */
 export function formatDayTime(date: Date, now: Date): string {
   const sameYear = ymdFormat.format(date).slice(0, 4) === ymdFormat.format(now).slice(0, 4);

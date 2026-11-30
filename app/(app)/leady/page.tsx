@@ -17,7 +17,7 @@ import {
 import { getAssignableUsers } from "@/lib/dal/lead";
 import { getCurrentUser } from "@/lib/dal/user";
 import { SOURCE_LABEL } from "@/lib/leads";
-import { NewLeadPanel } from "./new-lead-panel";
+import { NewLeadPanel } from "../_new-lead/new-lead-panel";
 import { NextContact } from "./next-contact";
 import { StatusBadge } from "./status-badge";
 import { pageFromParam, viewFromParam, viewHref, VIEWS } from "./views";

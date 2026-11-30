@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { phoneKey } from "@/lib/leads";
-import { parseNewLead } from "./new-lead";
+import { parseNewLead } from "./validation";
 
 // Poniedziałek 30 listopada 2026, 12:00 czasu polskiego.
 const now = new Date("2026-11-30T11:00:00Z");

@@ -4,7 +4,7 @@ import { and, asc, eq, isNull, notInArray, or, sql, type SQL } from "drizzle-orm
 import { alias } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db } from "../db";
-import { lead, user } from "../db/schema";
+import { lead, leadActivity, user } from "../db/schema";
 import { CLOSED_STATUSES, type LeadSource, type LeadStatus } from "../leads";
 import { getCurrentUser, type CurrentUser } from "./user";
 
@@ -91,6 +91,108 @@ export const getLeadCounts = cache(async (): Promise<LeadCounts> => {
 
   return counts;
 });
+
+// --- Pipeline ---
+
+/** Ile kart pokazujemy w jednej kolumnie. Licznik i suma w nagłówku kolumny i tak liczą wszystkie. */
+export const PIPELINE_COLUMN_LIMIT = 50;
+
+export type PipelineFilters = {
+  /** Id handlowca, "unassigned" dla nieprzypisanych albo brak = wszyscy. Działa tylko dla szefa. */
+  owner?: string;
+  /** Początek pola „Zainteresowanie”, np. „Fotowoltaika” obejmie też „Fotowoltaika 8 kWp”. */
+  interest?: string;
+  showLost?: boolean;
+};
+
+export type PipelineCard = {
+  id: string;
+  name: string;
+  city: string | null;
+  interest: string | null;
+  status: LeadStatus;
+  nextContactAt: Date | null;
+  offerValue: number | null;
+  owner: { name: string } | null;
+  /** Kiedy lead trafił do „Umowa” albo „Utracony” (z historii zmian). Dla otwartych null. */
+  closedAt: Date | null;
+};
+
+export type PipelineColumn = { status: LeadStatus; count: number; total: number; cards: PipelineCard[] };
+
+/** Kolumny tablicy: po jednej na status, z licznikiem, sumą ofert i pierwszymi kartami. */
+export async function getPipeline(filters: PipelineFilters): Promise<PipelineColumn[]> {
+  const currentUser = await getCurrentUser();
+  const statuses: LeadStatus[] = ["new", "contact", "offer", "won", ...(filters.showLost ? (["lost"] as const) : [])];
+  const where = and(visibleTo(currentUser), pipelineFilter(currentUser, filters));
+
+  const totals = await db
+    .select({
+      status: lead.status,
+      count: sql<number>`count(*)`.mapWith(Number),
+      total: sql<number>`coalesce(sum(${lead.offerValue}), 0)`.mapWith(Number),
+    })
+    .from(lead)
+    .where(where)
+    .groupBy(lead.status);
+
+  // Osobne, małe zapytanie na kolumnę zamiast jednego wielkiego: każde ma swój LIMIT,
+  // więc kolumna z tysiącem nowych leadów nie spowalnia pozostałych.
+  const cards = await Promise.all(statuses.map((status) => getPipelineCards(and(where, eq(lead.status, status))!, status)));
+
+  return statuses.map((status, index) => {
+    const summary = totals.find((row) => row.status === status);
+    return { status, count: summary?.count ?? 0, total: summary?.total ?? 0, cards: cards[index] };
+  });
+}
+
+async function getPipelineCards(where: SQL, status: LeadStatus): Promise<PipelineCard[]> {
+  const closed = (CLOSED_STATUSES as readonly LeadStatus[]).includes(status);
+  // Data zamknięcia to ostatnia zmiana statusu na ten właśnie, zapisana w historii leada.
+  const closedAt = sql<Date | null>`(
+    select max(${leadActivity.createdAt}) from ${leadActivity}
+    where ${leadActivity.leadId} = ${lead.id}
+      and ${leadActivity.type} = 'status_changed'
+      and ${leadActivity.data}->>'to' = ${status}
+  )`.mapWith((value) => (value ? new Date(value) : null));
+
+  const rows = await db
+    .select({
+      id: lead.id,
+      name: lead.name,
+      city: lead.city,
+      interest: lead.interest,
+      status: lead.status,
+      nextContactAt: lead.nextContactAt,
+      offerValue: lead.offerValue,
+      ownerName: owner.name,
+      closedAt: closed ? closedAt : sql<null>`null`,
+    })
+    .from(lead)
+    .leftJoin(owner, eq(owner.id, lead.ownerId))
+    .where(where)
+    // Otwarte: najpilniejsze na górze, jak na liście. Zamknięte: najświeżej zamknięte na górze.
+    .orderBy(
+      ...(closed
+        ? [sql`${closedAt} desc nulls last`, asc(lead.id)]
+        : [sql`${lead.nextContactAt} asc nulls last`, sql`${lead.createdAt} desc nulls last`, asc(lead.id)]),
+    )
+    .limit(PIPELINE_COLUMN_LIMIT);
+
+  return rows.map(({ ownerName, ...row }) => ({ ...row, owner: ownerName ? { name: ownerName } : null }));
+}
+
+function pipelineFilter(currentUser: CurrentUser, { owner: ownerFilter, interest }: PipelineFilters): SQL | undefined {
+  return and(
+    // Handlowiec i tak widzi tylko swoje leady, więc filtr po handlowcu ma sens tylko dla szefa.
+    currentUser.role === "manager" && ownerFilter
+      ? ownerFilter === "unassigned"
+        ? isNull(lead.ownerId)
+        : eq(lead.ownerId, ownerFilter)
+      : undefined,
+    interest ? sql`${lead.interest} ilike ${`${escapeLike(interest)}%`}` : undefined,
+  );
+}
 
 // Szef widzi wszystkie leady, handlowiec tylko swoje (także nie widzi puli nieprzypisanych).
 function visibleTo(currentUser: CurrentUser): SQL | undefined {
