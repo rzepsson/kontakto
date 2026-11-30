@@ -34,7 +34,8 @@ export async function demoSignInAction(_prev: LoginState, formData: FormData): P
   if (role !== "manager" && role !== "rep") {
     return { formError: "Nieznane konto demo." };
   }
-  if (!password) {
+  // Akcję da się wywołać także bez przycisku na stronie, więc tryb demo sprawdzamy też tutaj.
+  if (process.env.DEMO_MODE !== "true" || !password) {
     return { formError: "Tryb demo nie jest skonfigurowany na tym serwerze." };
   }
 

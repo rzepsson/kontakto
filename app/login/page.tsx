@@ -13,7 +13,8 @@ export default function LoginPage() {
         <Logo className="pb-3" />
         <h1 className="text-h1">Zaloguj się</h1>
         <LoginForm />
-        <DemoLogin />
+        {/* Przyciski demo tylko na wdrożeniu demonstracyjnym, tym samym, na którym działa reset danych. */}
+        {process.env.DEMO_MODE === "true" && <DemoLogin />}
       </div>
     </main>
   );

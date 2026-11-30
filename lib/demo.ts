@@ -10,6 +10,12 @@ export const DEMO_USERS = [
 
 export type DemoRole = (typeof DEMO_USERS)[number]["role"];
 
+/**
+ * Co ile minut dane demo wracają do stanu początkowego. Ta wartość trafia do tekstu na stronie logowania;
+ * sam harmonogram jest w .github/workflows/reset-demo.yml i trzeba go zmieniać razem z nią.
+ */
+export const DEMO_RESET_MINUTES = 30;
+
 /** Konto, na które loguje przycisk demo danej roli. */
 export const DEMO_LOGIN_EMAIL: Record<DemoRole, string> = {
   manager: DEMO_USERS[0].email,

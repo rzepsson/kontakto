@@ -5,6 +5,7 @@ import { CircleAlert, LayoutDashboard, Phone } from "lucide-react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
+import { DEMO_RESET_MINUTES } from "@/lib/demo";
 import { demoSignInAction, signInAction } from "./actions";
 
 export function LoginForm() {
@@ -52,7 +53,8 @@ export function DemoLogin() {
         Wersja demonstracyjna
       </h2>
       <p className="text-small text-fg-secondary">
-        Zobacz CRM bez zakładania konta. Dane są fikcyjne i wracają do stanu początkowego codziennie o 3:00.
+        Zobacz CRM bez zakładania konta. Dane są fikcyjne i co {DEMO_RESET_MINUTES} minut wracają do stanu
+        początkowego, więc śmiało możesz je zmieniać.
       </p>
       {state?.formError && <FormAlert>{state.formError}</FormAlert>}
       <form action={formAction} className="flex flex-col gap-2 sm:flex-row">

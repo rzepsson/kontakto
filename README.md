@@ -7,11 +7,32 @@ Stack: Next.js 16 (App Router, Cache Components), TypeScript, PostgreSQL + Drizz
 ## Uruchomienie lokalne
 
 1. Zależności: `pnpm install`
-2. Środowisko: skopiuj `.env.example` do `.env` i uzupełnij `BETTER_AUTH_SECRET` oraz `DEMO_PASSWORD`.
+2. Środowisko: skopiuj `.env.example` do `.env` i uzupełnij `BETTER_AUTH_SECRET`, `DEMO_PASSWORD` i `CRON_SECRET`.
 3. Baza: `docker compose up -d` (Postgres 17 na porcie 5432; dane logowania jak w `.env.example`).
 4. Schemat: `pnpm db:migrate`
 5. Dane demo: `pnpm db:seed` zakłada konta (szef `ewa.demo@example.com`, handlowiec `adam.probny@example.com`, hasło z `DEMO_PASSWORD`, min. 8 znaków) i wgrywa fikcyjne leady. Można go uruchamiać wielokrotnie, leady wracają wtedy do stanu początkowego.
 6. Start: `pnpm dev` i http://localhost:3000
+
+## Wdrożenie demo (Vercel + Neon)
+
+1. **Baza na Neon.** Utwórz projekt i skopiuj dwa adresy: zwykły (do migracji) i z `-pooler` w nazwie hosta (dla aplikacji, bo funkcje na Vercelu otwierają wiele krótkich połączeń).
+2. **Schemat i dane demo** uruchom lokalnie, wskazując bazę Neon zwykłym adresem:
+   `DATABASE_URL=… pnpm db:migrate`, a potem `DATABASE_URL=… DEMO_PASSWORD=… pnpm db:seed`.
+3. **Zmienne na Vercelu** (Settings → Environment Variables):
+
+   | Zmienna | Wartość |
+   |---|---|
+   | `DATABASE_URL` | adres Neon z `-pooler` |
+   | `BETTER_AUTH_SECRET` | losowy, np. `openssl rand -base64 32` |
+   | `BETTER_AUTH_URL` | adres wdrożenia, np. `https://kontakto.vercel.app` |
+   | `DEMO_MODE` | `true` |
+   | `DEMO_PASSWORD` | to samo hasło co przy seedzie |
+   | `CRON_SECRET` | losowy, min. 16 znaków, np. `openssl rand -hex 32` |
+
+4. **Reset danych co 30 minut.** Odwiedzający mogą w demo wszystko zmieniać, więc dane regularnie wracają do stanu początkowego (`lib/demo-reset.ts`, wywoływany przez `/api/cron/reset-demo`). Endpoint działa tylko przy `DEMO_MODE=true` i z nagłówkiem `Authorization: Bearer <CRON_SECRET>`.
+   - Co 30 minut woła go GitHub Actions (`.github/workflows/reset-demo.yml`). W repozytorium ustaw sekret `CRON_SECRET` i zmienną `DEMO_URL` (Settings → Secrets and variables → Actions).
+   - Dodatkowo raz na dobę woła go Vercel Cron (`vercel.json`). Na darmowym planie Vercel częściej się nie da, ale to zabezpieczenie na wypadek, gdyby GitHub wyłączył harmonogram: robi to po 60 dniach bez zmian w repozytorium.
+   - Ręcznie: zakładka Actions → „Reset demo” → Run workflow.
 
 ## Skrypty
 
@@ -32,12 +53,12 @@ Kod używany tylko przez jedną trasę leży obok niej (np. formularz i akcje lo
 - `app/(app)/leady/`: lista leadów z widokami, wyszukiwarką i panelem dodawania (z ostrzeżeniem o duplikacie numeru)
 - `app/(app)/leady/[id]/`: karta leada (status, notatki, historia, przypisanie) i jej akcje
 - `app/login/`: strona logowania, formularz, akcje i walidacja
-- `app/api/auth/[...all]`: endpoint Better Auth
+- `app/api/auth/[...all]`: endpoint Better Auth; `app/api/cron/reset-demo`: reset danych demo
 - `components/ui/`: komponenty na bazie Base UI, ostylowane tokenami z Figmy
 - `lib/dal/`: dostęp do sesji i danych z kontrolą uprawnień (zmiany leada w transakcjach razem z wpisem w historii), jedyne miejsce, z którego strony o nie pytają (szef widzi wszystkie leady, handlowiec tylko swoje)
 - `lib/leads.ts`: statusy, źródła i opis terminu kontaktu; `lib/dates.ts`: daty w polskiej strefie czasowej
 - `lib/auth.ts`: konfiguracja Better Auth; `lib/db/`: schemat i klient Drizzle
-- `lib/demo.ts`, `lib/demo-leads.ts`: konta i leady demo
+- `lib/demo.ts`, `lib/demo-leads.ts`, `lib/demo-reset.ts`: konta, leady i reset danych demo
 - `proxy.ts`: szybkie przekierowanie niezalogowanych na `/login`
 - `drizzle/`: migracje SQL (0002 jest pisana ręcznie: rozszerzenia `pg_trgm` i `unaccent` do wyszukiwania)
 

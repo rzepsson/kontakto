@@ -1,0 +1,34 @@
+# Co pół godziny przywraca dane demo na produkcji (Vercel) do stanu początkowego.
+# Vercel Cron na darmowym planie działa najwyżej raz na dobę, dlatego częstszy reset woła GitHub.
+# Odstęp ma się zgadzać z DEMO_RESET_MINUTES w lib/demo.ts (tekst na stronie logowania).
+#
+# Konfiguracja w repozytorium (Settings → Secrets and variables → Actions):
+# - sekret CRON_SECRET: ten sam co w zmiennych środowiskowych na Vercelu,
+# - zmienna DEMO_URL: adres wdrożenia, np. https://kontakto.vercel.app
+# Bez DEMO_URL workflow się nie uruchamia (np. w forkach).
+
+name: Reset demo
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  # Ręczne uruchomienie z zakładki Actions, np. żeby sprawdzić konfigurację.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  reset:
+    if: vars.DEMO_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wywołaj reset na produkcji
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DEMO_URL: ${{ vars.DEMO_URL }}
+        run: >-
+          curl --fail-with-body --silent --show-error --max-time 60
+          --retry 2 --retry-delay 10
+          --header "Authorization: Bearer $CRON_SECRET"
+          "$DEMO_URL/api/cron/reset-demo"
