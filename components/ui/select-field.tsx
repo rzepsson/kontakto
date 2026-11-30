@@ -3,6 +3,7 @@
 import { Field } from "@base-ui/react/field";
 import { Select } from "@base-ui/react/select";
 import { Check, ChevronDown, CircleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 type Option = { value: string; label: string };
@@ -17,6 +18,7 @@ export function SelectField({
   options,
   placeholder,
   defaultValue,
+  description,
   disabled,
   className,
 }: {
@@ -25,6 +27,7 @@ export function SelectField({
   options: Option[];
   placeholder?: string;
   defaultValue?: string;
+  description?: ReactNode;
   disabled?: boolean;
   className?: string;
 }) {
@@ -72,6 +75,7 @@ export function SelectField({
           </div>
         )}
       />
+      {description && <Field.Description className="text-caption font-normal text-fg-muted">{description}</Field.Description>}
     </Field.Root>
   );
 }

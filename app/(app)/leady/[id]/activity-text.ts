@@ -34,8 +34,9 @@ export function describeActivity(item: Pick<LeadActivityItem, "type" | "data" | 
       return `${who}: status ${STATUS_LABEL[from]} → ${STATUS_LABEL[to]}`;
     }
     case "owner_changed": {
-      const { ownerName } = data as Extract<ActivityData, { ownerName: string | null }>;
-      return ownerName ? `${who}: nowy handlowiec ${ownerName}` : `${who}: lead wrócił do puli nieprzypisanych`;
+      const { ownerName, deactivatedOwner } = data as Extract<ActivityData, { ownerName: string | null }>;
+      const text = ownerName ? `${who}: nowy handlowiec ${ownerName}` : `${who}: lead wrócił do puli nieprzypisanych`;
+      return deactivatedOwner ? `${text} (konto ${deactivatedOwner} dezaktywowane)` : text;
     }
     case "next_contact_set": {
       const { at } = data as Extract<ActivityData, { at: string | null }>;

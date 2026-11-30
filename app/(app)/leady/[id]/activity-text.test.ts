@@ -39,6 +39,19 @@ describe("describeActivity", () => {
     );
   });
 
+  it("przekazanie leada po dezaktywacji konta handlowca", () => {
+    const ewa = { name: "Ewa Demo" };
+    expect(
+      describeActivity(
+        { type: "owner_changed", data: { ownerName: "Kasia Testowa", deactivatedOwner: "Bartek Wzorcowy" }, actor: ewa },
+        now,
+      ),
+    ).toBe("Ewa Demo: nowy handlowiec Kasia Testowa (konto Bartek Wzorcowy dezaktywowane)");
+    expect(
+      describeActivity({ type: "owner_changed", data: { ownerName: null, deactivatedOwner: "Bartek Wzorcowy" }, actor: ewa }, now),
+    ).toBe("Ewa Demo: lead wrócił do puli nieprzypisanych (konto Bartek Wzorcowy dezaktywowane)");
+  });
+
   it("termin kontaktu jako data, bez „jutro”, bo historia ma znaczyć to samo za tydzień", () => {
     expect(
       describeActivity({ type: "next_contact_set", data: { at: "2026-11-28T09:30:00.000Z" }, actor: kasia }, now),

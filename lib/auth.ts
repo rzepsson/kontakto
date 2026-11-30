@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { eq } from "drizzle-orm";
 import { db } from "./db";
 import * as schema from "./db/schema";
 
@@ -38,6 +39,10 @@ export const auth = betterAuth({
           if (!owner?.active) {
             throw new APIError("FORBIDDEN", { message: ACCOUNT_INACTIVE });
           }
+        },
+        // Do kolumny „Ostatnio aktywny” na ekranie Zespół. Raz na logowanie, nie przy każdym żądaniu.
+        after: async (session) => {
+          await db.update(schema.user).set({ lastLoginAt: new Date() }).where(eq(schema.user.id, session.userId));
         },
       },
     },

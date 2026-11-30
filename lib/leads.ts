@@ -34,7 +34,8 @@ export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 export type ActivityData =
   | { source: LeadSource; consent: boolean; fileName?: string } // created (fileName przy imporcie)
   | { from: LeadStatus; to: LeadStatus } // status_changed
-  | { ownerName: string | null } // owner_changed (null = lead wrócił do puli)
+  // owner_changed (null = lead wrócił do puli); deactivatedOwner, gdy leady przeszły po dezaktywacji konta
+  | { ownerName: string | null; deactivatedOwner?: string }
   | { at: string | null }; // next_contact_set (ISO albo null = termin usunięty)
 
 /** Leady zamknięte (umowa albo utracony) nie mają już następnego kontaktu i nie trafiają do „Zaległych”. */

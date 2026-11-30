@@ -32,7 +32,7 @@ export function LoginForm() {
         type="password"
         autoComplete="current-password"
         disabled={pending}
-        description="Nie pamiętasz hasła? Poproś szefa zespołu o nowe zaproszenie."
+        description="Nie pamiętasz hasła? Poproś szefa zespołu o link do zmiany hasła."
       />
       <Button type="submit" disabled={pending} focusableWhenDisabled className="w-full max-sm:h-10">
         {pending ? "Logowanie…" : "Zaloguj się"}

@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { ACTIVITY_TYPES, LEAD_SOURCES, LEAD_STATUSES, type ActivityData } from "../leads";
@@ -25,6 +26,9 @@ export const user = pgTable("user", {
   image: text("image"),
   role: userRole("role").notNull().default("rep"),
   active: boolean("active").notNull().default(true),
+  // Ostatnie logowanie, do kolumny „Ostatnio aktywny” na ekranie Zespół. Ustawia je hook w lib/auth.ts.
+  // Z sesji tego nie wyczytamy, bo wylogowanie i dezaktywacja je usuwają.
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
@@ -91,6 +95,51 @@ export const verification = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
+);
+
+// Zaproszenia do zespołu. Szef tworzy zaproszenie i przekazuje link, a zaproszona osoba sama ustawia hasło.
+// Trzymamy tylko skrót tokenu z linku, więc wyciek bazy nie daje działających linków (i z tego samego
+// powodu linku nie da się pokazać drugi raz, można jedynie wygenerować nowy).
+export const teamInvite = pgTable(
+  "team_invite",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    // Zawsze małymi literami, tak jak e-mail w koncie Better Auth.
+    email: text("email").notNull(),
+    role: userRole("role").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    // Wykorzystane zaproszenia zostają jako ślad, kto kogo i kiedy zaprosił.
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // Jedno oczekujące zaproszenie na adres. Drugie zamiast nowego linku tylko by myliło.
+    uniqueIndex("team_invite_pending_email_idx").on(table.email).where(sql`accepted_at is null`),
+  ],
+);
+
+// Linki do zmiany hasła dla istniejących kont. Aplikacja nie wysyła maili, więc zapomniane hasło
+// załatwia szef: tworzy link na ekranie Zespół i przekazuje go dalej. Token trzymamy tak jak w zaproszeniach.
+export const passwordReset = pgTable(
+  "password_reset",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // Jeden niewykorzystany link na konto: nowy zastępuje poprzedni, a ten indeks pilnuje tego także przy wyścigu.
+    uniqueIndex("password_reset_pending_user_idx").on(table.userId).where(sql`used_at is null`),
+  ],
 );
 
 // Leady. Statusy idą w kolejności drogi klienta: nowy, kontakt, oferta, a na końcu umowa albo utracony.
@@ -206,5 +255,7 @@ export const leadActivity = pgTable(
     // Dashboard: zmiany statusu w wybranym okresie (lejek i umowy). Notatek i innych zdarzeń jest
     // dużo więcej, a dashboard ich nie potrzebuje, stąd indeks częściowy.
     index("lead_activity_status_idx").on(table.createdAt).where(sql`type = 'status_changed'`),
+    // Zespół: ostatnia czynność każdej osoby (kolumna „Ostatnio aktywny”), czytana z końca indeksu.
+    index("lead_activity_actor_idx").on(table.actorId, table.createdAt),
   ],
 );

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Clock, LayoutDashboard, List, SquareKanban, Upload, UserPlus, type LucideIcon } from "lucide-react";
+import { CircleAlert, Clock, LayoutDashboard, List, SquareKanban, Upload, UserPlus, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CountBadge } from "@/components/ui/count-badge";
@@ -9,7 +9,7 @@ import type { LeadCounts } from "@/lib/dal/leads";
 import { viewHref, VIEWS } from "./leady/views";
 
 // Klient, bo podświetlenie aktywnej pozycji zależy od adresu (ścieżka + ?widok=).
-// Pozostałe pozycje z Figmy (Powiadomienia, Zespół…) dojdą razem z ich ekranami.
+// Pozostałe pozycje z Figmy (Szukaj, Powiadomienia) dojdą razem z ich ekranami.
 
 const VIEW_ICON: Partial<Record<keyof LeadCounts, LucideIcon>> = {
   today: Clock,
@@ -31,6 +31,8 @@ export function SidebarNav({ counts, isManager }: { counts: LeadCounts; isManage
       <NavItem href="/pipeline" icon={SquareKanban} label="Pipeline" active={pathname === "/pipeline"} />
       {/* Importuje tylko szef (lib/dal/import.ts), handlowiec tej pozycji nie widzi. */}
       {isManager && <NavItem href="/import" icon={Upload} label="Import z Excela" active={pathname === "/import"} />}
+      {/* Zespołem zarządza tylko szef (lib/dal/team.ts). */}
+      {isManager && <NavItem href="/zespol" icon={Users} label="Zespół" active={pathname === "/zespol"} />}
 
       <h2 className="px-2 pt-5 pb-1.5 text-caption text-fg-muted">Widoki</h2>
       {VIEWS.filter((item) => item.param && (isManager || !item.managerOnly)).map((item) => (

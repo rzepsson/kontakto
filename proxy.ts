@@ -5,11 +5,13 @@ import { NextResponse, type NextRequest } from "next/server";
 // Prawdziwa weryfikacja sesji i uprawnień odbywa się na serwerze przy każdym odczycie danych.
 export function proxy(request: NextRequest) {
   const hasSession = Boolean(getSessionCookie(request));
-  const isLoginPage = request.nextUrl.pathname === "/login";
+  const { pathname } = request.nextUrl;
+  // Linki z zaproszenia i do zmiany hasła otwiera ktoś, kto nie jest (albo nie może się) zalogować.
+  const isPublic = pathname === "/login" || pathname.startsWith("/zaproszenie/") || pathname.startsWith("/nowe-haslo/");
 
   // Zalogowanych celowo nie odsyłamy z /login dalej. Przy nieważnym (np. wygasłym) ciasteczku
   // proxy uznałoby ich za zalogowanych, a strona za nie i powstałaby pętla przekierowań.
-  if (!hasSession && !isLoginPage) {
+  if (!hasSession && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return NextResponse.next();
