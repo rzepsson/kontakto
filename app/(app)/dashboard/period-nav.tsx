@@ -23,7 +23,7 @@ export function PeriodChips({ current }: { current?: DashboardPeriod }) {
           href={periodHref(period)}
           aria-current={period === current ? "page" : undefined}
           className={cn(
-            "flex h-7 items-center rounded-md border px-2.5 text-label outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
+            "flex h-7 items-center rounded-md border px-2.5 text-label whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
             period === current
               ? "border-brand bg-brand-subtle text-fg-brand"
               : "border-border bg-surface text-fg-secondary hover:bg-hover",

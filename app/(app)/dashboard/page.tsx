@@ -46,7 +46,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   const { label } = PERIOD_INFO[period];
 
   return (
-    <div className="flex flex-col gap-4 p-6">
+    <div className="flex flex-col gap-4 p-6 max-md:p-4">
       <Kpis data={data} period={period} isManager={user.role === "manager"} />
       <div className="flex flex-col gap-4 lg:flex-row">
         <Funnel funnel={data.funnel} periodLabel={label} />
@@ -61,7 +61,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
 // Tabeli zespołu nie udajemy: handlowiec jej nie ma, a pojawia się pod wykresami, więc niczego nie przesuwa.
 function DashboardSkeleton() {
   return (
-    <div className="flex flex-col gap-4 p-6" aria-busy>
+    <div className="flex flex-col gap-4 p-6 max-md:p-4" aria-busy>
       <LoadingLabel>Wczytuję dashboard…</LoadingLabel>
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (

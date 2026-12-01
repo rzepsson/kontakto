@@ -9,8 +9,9 @@ import { PeriodChips, PeriodNav } from "./period-nav";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-5">
-        <LayoutDashboard aria-hidden className="size-5 text-fg-secondary" />
+      {/* Na telefonie tytuł i chipy okresu nie mieszczą się w jednym rzędzie, więc chipy schodzą niżej. */}
+      <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-5 max-md:h-auto max-md:flex-wrap max-md:gap-y-2 max-md:px-4 max-md:py-3">
+        <LayoutDashboard aria-hidden className="size-5 text-fg-secondary max-md:hidden" />
         <Suspense fallback={<h1 className="text-h2">Dashboard</h1>}>
           <Title />
         </Suspense>

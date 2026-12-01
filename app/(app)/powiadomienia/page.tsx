@@ -1,4 +1,4 @@
-import { AlertCircle, Bell, BellOff, Check, Clock, Plus, Sun, UserPlus, type LucideIcon } from "lucide-react";
+import { AlertCircle, Bell, BellOff, Check, CheckCheck, Clock, Plus, Sun, UserPlus, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,7 +6,13 @@ import { CountBadge } from "@/components/ui/count-badge";
 import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
 import { cn } from "@/lib/cn";
-import { getNotifications, NOTIFICATIONS_LIMIT, type NotificationItem } from "@/lib/dal/notifications";
+import { pluralPl } from "@/lib/dashboard";
+import {
+  getNotifications,
+  getUnreadNotificationCount,
+  NOTIFICATIONS_LIMIT,
+  type NotificationItem,
+} from "@/lib/dal/notifications";
 import {
   describeNotification,
   formatNotificationTime,
@@ -24,8 +30,26 @@ const UNREAD_PARAM = "nieprzeczytane";
 
 export default function NotificationsPage({ searchParams }: PageProps<"/powiadomienia">) {
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-5">
+    <main className="flex min-h-0 flex-1 flex-col max-md:bg-hover">
+      {/* Na telefonie (Figma: M05) licznik nad dużym tytułem, a „Oznacz wszystkie” jako sama ikona. */}
+      <header className="flex shrink-0 items-end justify-between gap-2 px-4 pt-6 md:hidden">
+        <div className="flex flex-col gap-0.5">
+          <Suspense fallback={<span className="h-4" />}>
+            <UnreadCaption />
+          </Suspense>
+          <h1 className="text-h1">Powiadomienia</h1>
+        </div>
+        <form action={markAllReadAction}>
+          <button
+            type="submit"
+            aria-label="Oznacz wszystkie jako przeczytane"
+            className="grid size-10 cursor-pointer place-items-center rounded-md text-fg-secondary outline-none hover:bg-subtle focus-visible:ring-3 focus-visible:ring-brand/25"
+          >
+            <CheckCheck aria-hidden className="size-5" />
+          </button>
+        </form>
+      </header>
+      <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-5 max-md:hidden">
         <Bell aria-hidden className="size-5 text-fg-secondary" />
         <h1 className="text-h2">Powiadomienia</h1>
         <form action={markAllReadAction} className="ml-auto">
@@ -40,7 +64,7 @@ export default function NotificationsPage({ searchParams }: PageProps<"/powiadom
       </header>
 
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto flex w-full max-w-180 flex-col gap-3 px-5 pt-6 pb-10">
+        <div className="mx-auto flex w-full max-w-180 flex-col gap-3 px-5 pt-6 pb-10 max-md:px-4 max-md:pt-4">
           {/* Lista zależy od sesji i adresu, więc renderuje się przy każdym żądaniu. */}
           <Suspense fallback={<NotificationsSkeleton />}>
             <NotificationsContent searchParams={searchParams} />
@@ -48,6 +72,15 @@ export default function NotificationsPage({ searchParams }: PageProps<"/powiadom
         </div>
       </div>
     </main>
+  );
+}
+
+async function UnreadCaption() {
+  const unread = await getUnreadNotificationCount();
+  return (
+    <p className="text-caption text-fg-muted">
+      {unread > 0 ? `${unread} ${pluralPl(unread, "nieprzeczytane", "nieprzeczytane", "nieprzeczytanych")}` : "Wszystko przeczytane"}
+    </p>
   );
 }
 

@@ -25,7 +25,9 @@ export default function TeamPage() {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      {/* `relative` trzyma ukryte etykiety dla czytników (sr-only) w obrębie przewijanej tabeli.
+          Bez tego na telefonie poszerzały całą stronę. */}
+      <div className="relative min-h-0 flex-1 overflow-auto">
         {/* Lista zależy od sesji (tylko szef), więc renderuje się przy żądaniu. */}
         <Suspense fallback={<TeamTableSkeleton />}>
           <TeamContent />

@@ -37,7 +37,8 @@ export function OverdueBanner({ leadId, at, note, now }: { leadId: string; at: D
       </div>
 
       <form action={formAction} className="flex items-center gap-2">
-        <span className="text-body text-fg-muted">Przesuń na:</span>
+        {/* Na telefonie bez podpisu, żeby trzy przyciski zmieściły się w jednym rzędzie (Figma: M03). */}
+        <span className="text-body text-fg-muted max-md:hidden">Przesuń na:</span>
         <button type="submit" name="when" value="tomorrow" disabled={pending} className={buttonClassName({ variant: "secondary", size: "sm" })}>
           Jutro
         </button>

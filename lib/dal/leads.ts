@@ -121,6 +121,17 @@ export const getLeadCounts = cache(async (): Promise<LeadCounts> => {
   return counts;
 });
 
+/** Ile leadów czeka jeszcze w statusie „Nowy”. Kafelek na ekranie „Mój dzień” (Figma: M01). */
+export async function getNewLeadCount(): Promise<number> {
+  const currentUser = await getCurrentUser();
+  const [row] = await db
+    .select({ count: sql<number>`count(*)`.mapWith(Number) })
+    .from(lead)
+    // `isOpen` jest tu nadmiarowy logicznie, ale pozwala policzyć wszystko z częściowego indeksu lead_open_idx.
+    .where(and(visibleTo(currentUser), isOpen, eq(lead.status, "new")));
+  return row.count;
+}
+
 // --- Pipeline ---
 
 /** Ile kart pokazujemy w jednej kolumnie. Licznik i suma w nagłówku kolumny i tak liczą wszystkie. */

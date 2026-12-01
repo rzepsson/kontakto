@@ -3,9 +3,16 @@ import type { LeadView } from "@/lib/dal/leads";
 // Szybkie widoki listy leadów. W adresie są po polsku (/leady?widok=zalegle),
 // w kodzie po angielsku, tak jak reszta modelu danych.
 
-export const VIEWS: { view: LeadView; param: string | null; label: string; managerOnly?: boolean }[] = [
+export const VIEWS: {
+  view: LeadView;
+  param: string | null;
+  label: string;
+  /** Krótsza etykieta chipa na telefonie, gdzie widoki przewijają się w jednym rzędzie. */
+  shortLabel?: string;
+  managerOnly?: boolean;
+}[] = [
   { view: "all", param: null, label: "Wszystkie" },
-  { view: "today", param: "dzis", label: "Do kontaktu dziś" },
+  { view: "today", param: "dzis", label: "Do kontaktu dziś", shortLabel: "Dziś" },
   { view: "overdue", param: "zalegle", label: "Zaległe" },
   // Handlowiec widzi tylko swoje leady, więc pula nieprzypisanych jest dla niego zawsze pusta.
   { view: "unassigned", param: "nieprzypisane", label: "Nieprzypisane", managerOnly: true },

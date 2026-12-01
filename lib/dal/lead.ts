@@ -108,8 +108,11 @@ export async function getLeadActivity(id: string): Promise<LeadActivityItem[]> {
   return rows.map(({ actorName, ...row }) => ({ ...row, actor: actorName ? { name: actorName } : null }));
 }
 
-/** Komu szef może przypisać lead: aktywni handlowcy, alfabetycznie. */
-export async function getAssignableUsers(): Promise<{ id: string; name: string }[]> {
+/**
+ * Komu szef może przypisać lead: aktywni handlowcy, alfabetycznie.
+ * `cache`, bo lista leadów pyta o nich dwa razy: dla przycisku „Dodaj lead” w nagłówku i dla tego na telefonie.
+ */
+export const getAssignableUsers = cache(async (): Promise<{ id: string; name: string }[]> => {
   const currentUser = await getCurrentUser();
   if (currentUser.role !== "manager") return [];
 
@@ -118,7 +121,7 @@ export async function getAssignableUsers(): Promise<{ id: string; name: string }
     .from(user)
     .where(and(eq(user.role, "rep"), eq(user.active, true)))
     .orderBy(user.name);
-}
+});
 
 /**
  * Lead z tym samym numerem telefonu (do ostrzeżenia w formularzu dodawania).

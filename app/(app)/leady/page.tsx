@@ -39,8 +39,10 @@ import {
 import { canImport } from "@/lib/dal/import";
 import { getAssignableUsers } from "@/lib/dal/lead";
 import { getCurrentUser } from "@/lib/dal/user";
+import { pluralPl } from "@/lib/dashboard";
 import { SOURCE_LABEL } from "@/lib/leads";
 import { NewLeadPanel } from "../_new-lead/new-lead-panel";
+import { LeadCard } from "./lead-card";
 import { LeadsListSkeleton } from "./list-skeleton";
 import { NextContact } from "./next-contact";
 import { StatusBadge } from "./status-badge";
@@ -52,8 +54,16 @@ export const metadata: Metadata = {
 
 export default function LeadsPage({ searchParams }: PageProps<"/leady">) {
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-5">
+    // `relative`, bo na telefonie pływający „Dodaj lead” trzyma się dolnej krawędzi listy.
+    <main className="relative flex min-h-0 flex-1 flex-col max-md:bg-hover">
+      {/* Na telefonie nagłówek jak w Figmie (M02): licznik nad dużym tytułem, a „Dodaj lead” pływa nad listą. */}
+      <header className="flex shrink-0 flex-col gap-0.5 px-4 pt-6 pb-3 md:hidden">
+        <Suspense fallback={<span className="h-4" />}>
+          <MobileTotal />
+        </Suspense>
+        <h1 className="text-h1">Leady</h1>
+      </header>
+      <header className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-5 max-md:hidden">
         <List aria-hidden className="size-5 text-fg-secondary" />
         <h1 className="text-h2">Leady</h1>
         <Suspense>
@@ -101,6 +111,19 @@ async function ImportLink() {
   );
 }
 
+async function MobileTotal() {
+  const [{ all }, user] = await Promise.all([getLeadCounts(), getCurrentUser()]);
+  const label =
+    user.role === "manager"
+      ? `${pluralPl(all, "lead", "leady", "leadów")} w zespole`
+      : pluralPl(all, "Twój lead", "Twoje leady", "Twoich leadów");
+  return (
+    <p className="text-caption text-fg-muted">
+      <span className="tabular-nums">{all}</span> {label}
+    </p>
+  );
+}
+
 async function TotalCount() {
   const { all } = await getLeadCounts();
   return <span className="text-body text-fg-muted tabular-nums">{all}</span>;
@@ -119,6 +142,8 @@ async function LeadsList({ searchParams }: Pick<PageProps<"/leady">, "searchPara
   ]);
   const isManager = user.role === "manager";
   const viewParam = VIEWS.find((item) => item.view === view)?.param ?? null;
+  const paginated = page > 1 || hasMore;
+  const now = new Date();
 
   return (
     <>
@@ -127,10 +152,26 @@ async function LeadsList({ searchParams }: Pick<PageProps<"/leady">, "searchPara
         {items.length === 0 ? (
           <EmptyList state={emptyListState({ view, query, page, isManager })} />
         ) : (
-          <LeadsTable leads={items} showOwner={isManager} />
+          <>
+            <div className="max-md:hidden">
+              <LeadsTable leads={items} showOwner={isManager} now={now} />
+            </div>
+            {/* Tabela nie mieści się na telefonie, więc tam ci sami leadzi idą jako karty (Figma: M02).
+                Dolny margines zostawia miejsce na pływający przycisk, żeby nie zasłaniał ostatniej karty. */}
+            <ul className="flex flex-col gap-2.5 px-4 pb-20 md:hidden">
+              {items.map((lead) => (
+                <li key={lead.id}>
+                  <LeadCard lead={lead} showOwner={isManager} now={now} />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
-      {(page > 1 || hasMore) && (
+      <div className={cn("absolute right-4 md:hidden", paginated ? "bottom-16" : "bottom-4")}>
+        <NewLeadPanel assignable={isManager ? await getAssignableUsers() : null} floating />
+      </div>
+      {paginated && (
         <Pagination
           page={page}
           shown={items.length}
@@ -208,8 +249,12 @@ function Toolbar({
   const currentParam = VIEWS.find((item) => item.view === view)?.param;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-5 py-2.5">
-      <nav aria-label="Widoki" className="flex flex-wrap gap-2">
+    // Na telefonie wyszukiwarka idzie na górę na całą szerokość, a widoki przewijają się w poziomie (Figma: M02).
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-5 py-2.5 max-md:flex-col max-md:flex-nowrap max-md:items-stretch max-md:gap-3 max-md:border-b-0 max-md:px-4 max-md:pt-0 max-md:pb-3">
+      <nav
+        aria-label="Widoki"
+        className="flex flex-wrap gap-2 max-md:-mx-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none]"
+      >
         {VIEWS.filter((item) => isManager || !item.managerOnly).map((item) => {
           const active = item.view === view;
           return (
@@ -218,14 +263,21 @@ function Toolbar({
               href={viewHref(item.param, query)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex h-7.5 items-center gap-1.5 rounded-md border px-2.5 text-body transition-colors",
+                "flex h-7.5 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-body transition-colors",
                 "outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
                 active
                   ? "border-brand bg-brand-subtle text-fg-brand"
                   : "border-border bg-surface text-fg-secondary hover:bg-hover",
               )}
             >
-              {item.label}
+              {item.shortLabel ? (
+                <>
+                  <span className="md:hidden">{item.shortLabel}</span>
+                  <span className="max-md:hidden">{item.label}</span>
+                </>
+              ) : (
+                item.label
+              )}
               <CountBadge count={counts[item.view]} tone={active ? "brand" : "neutral"} />
             </Link>
           );
@@ -233,7 +285,7 @@ function Toolbar({
       </nav>
 
       {/* next/form: zwykły formularz GET, ale bez przeładowania strony. Enter szuka. */}
-      <Form action="/leady" role="search" className="ml-auto w-70">
+      <Form action="/leady" role="search" className="ml-auto w-70 max-md:order-first max-md:ml-0 max-md:w-full">
         {currentParam && <input type="hidden" name="widok" value={currentParam} />}
         <label className="relative block">
           <span className="sr-only">Szukaj leadów</span>
@@ -307,9 +359,8 @@ function EmptyList({ state }: { state: EmptyListState }) {
   );
 }
 
-function LeadsTable({ leads, showOwner }: { leads: LeadListItem[]; showOwner: boolean }) {
+function LeadsTable({ leads, showOwner, now }: { leads: LeadListItem[]; showOwner: boolean; now: Date }) {
   const columns = COLUMNS.filter((column) => showOwner || !column.ownerOnly);
-  const now = new Date();
 
   return (
     <table className="w-full min-w-max table-fixed border-separate border-spacing-0 text-body">

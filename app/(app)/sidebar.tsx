@@ -11,11 +11,12 @@ import { UserMenu } from "./user-menu";
 
 const TEAM_NAME = "SłonecznaMoc";
 
-const ROLE_LABEL = { manager: "Szef zespołu", rep: "Handlowiec" } as const;
+export const ROLE_LABEL = { manager: "Szef zespołu", rep: "Handlowiec" } as const;
 
 export function Sidebar() {
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar p-3">
+    // Na telefonie sidebar chowa się, a jego rolę przejmuje dolny pasek (mobile-nav.tsx).
+    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar p-3 max-md:hidden">
       <div className="flex h-10 items-center gap-2.5 px-2 pb-1">
         <LogoMark size="md" />
         <span className="truncate text-h3">{TEAM_NAME}</span>

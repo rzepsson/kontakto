@@ -42,25 +42,43 @@ const QUICK_LINKS: { href: string; label: string; icon: LucideIcon; managerOnly?
 /** Tyle szarych wierszy pokazujemy, zanim przyjdą pierwsze wyniki. */
 const SKELETON_ROWS = 3;
 
-export function SearchDialog({ isManager, trigger }: { isManager: boolean; trigger: ReactElement }) {
-  const [open, setOpen] = useState(false);
+export function SearchDialog({
+  isManager,
+  trigger,
+  open: openProp,
+  onOpenChange,
+}: {
+  isManager: boolean;
+  trigger?: ReactElement;
+  /**
+   * Okno sterowane z zewnątrz, np. z menu „Więcej” na telefonie, które samo się zamyka, zanim okno się otworzy.
+   * Takie okno nie słucha Ctrl+K: skrót obsługuje okno z sidebara, inaczej otwierałyby się oba naraz.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [openState, setOpenState] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (next: boolean) => (controlled ? onOpenChange?.(next) : setOpenState(next));
 
   useEffect(() => {
+    if (controlled) return;
     function onKeyDown(event: KeyboardEvent) {
       // Cmd na Macu, Ctrl wszędzie indziej. Przeglądarka ma pod tym skrótem własną wyszukiwarkę,
       // więc jej domyślne zachowanie wyłączamy.
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen((current) => !current);
+        setOpenState((current) => !current);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [controlled]);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger render={trigger} />
+      {trigger && <Dialog.Trigger render={trigger} />}
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-fg/30 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         {/* Treść istnieje tylko przy otwartym oknie, więc każde otwarcie zaczyna od pustego pola. */}
@@ -78,7 +96,7 @@ function SearchPopup({ isManager, onClose }: { isManager: boolean; onClose: () =
   return (
     <Dialog.Popup
       initialFocus={inputRef}
-      className="fixed top-24 left-1/2 z-50 flex max-h-[calc(100dvh-8rem)] w-140 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl bg-surface shadow-lg outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+      className="fixed top-4 left-1/2 md:top-24 z-50 flex max-h-[calc(100dvh-8rem)] w-140 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl bg-surface shadow-lg outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
     >
       {/* Nagłówek tylko dla czytników ekranu: w makiecie okno nie ma widocznego tytułu. */}
       <Dialog.Title className="sr-only">Szukaj</Dialog.Title>
@@ -137,16 +155,20 @@ function SearchPopup({ isManager, onClose }: { isManager: boolean; onClose: () =
       </Autocomplete.Root>
 
       <div className="flex items-center gap-4 border-t border-border bg-sidebar px-3.5 py-2 text-caption text-fg-muted">
-        <span aria-hidden>
+        {/* Na telefonie nie ma klawiatury fizycznej, więc zamiast skrótów jest zwykły przycisk „Zamknij”. */}
+        <span aria-hidden className="max-md:hidden">
           <kbd className="font-[inherit]">↑↓</kbd> wybór
         </span>
-        <span aria-hidden>
+        <span aria-hidden className="max-md:hidden">
           <kbd className="font-[inherit]">Enter</kbd> otwiera
         </span>
         {/* Esc zamyka okno; przycisk jest dla czytników ekranu na dotyku, gdzie nie ma klawiatury. */}
-        <Dialog.Close className="outline-none focus-visible:underline">
-          <span aria-hidden>
+        <Dialog.Close className="outline-none focus-visible:underline max-md:ml-auto max-md:h-8 max-md:text-label max-md:text-fg-secondary">
+          <span aria-hidden className="max-md:hidden">
             <kbd className="font-[inherit]">Esc</kbd> zamyka
+          </span>
+          <span aria-hidden className="md:hidden">
+            Zamknij
           </span>
           <span className="sr-only">Zamknij wyszukiwanie</span>
         </Dialog.Close>

@@ -1,16 +1,31 @@
-import { ChevronRight, FileText, List, Lock, Mail, Phone, SquareKanban, UserPlus, Calendar, ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  ChevronRight,
+  FileText,
+  List,
+  Lock,
+  Mail,
+  MoreHorizontal,
+  Phone,
+  SquareKanban,
+  UserPlus,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClassName } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
 import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
 import { daysFrom, formatDate, formatRelativeDateTime } from "@/lib/dates";
 import { getAssignableUsers, getLead, getLeadActivity, type LeadActivityItem, type LeadDetails } from "@/lib/dal/lead";
 import { isClosed, type ActivityType, type LeadSource } from "@/lib/leads";
+import { StatusBadge } from "../status-badge";
 import { ActivityTabs } from "./activity-tabs";
+import { AddNoteButton } from "./add-note-button";
 import { describeActivity } from "./activity-text";
 import { DetailsPanel } from "./details-panel";
 import { NoteComposer } from "./note-composer";
@@ -51,21 +66,45 @@ async function LeadCard({ params }: Pick<PageProps<"/leady/[id]">, "params">) {
   const now = new Date();
   const overdue = lead.nextContactAt && !isClosed(lead.status) && daysFrom(now, lead.nextContactAt) < 0;
 
+  const details = <DetailsPanel lead={lead} assignable={assignable} now={now} />;
+
   return (
     <>
-      <LeadHeader lead={lead} />
+      <LeadHeader lead={lead} details={details} />
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 overflow-auto">
-          <div className="mx-auto flex max-w-194 flex-col gap-5 px-8 py-8">
+          <div className="mx-auto flex max-w-194 flex-col gap-5 px-8 py-8 max-md:gap-4 max-md:px-4 max-md:pt-1 max-md:pb-6">
             <div className="flex items-center gap-4">
-              <Avatar name={lead.name} size="xl" />
+              <Avatar name={lead.name} size="xl" className="max-md:hidden" />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <h1 className="truncate text-h1">{lead.name}</h1>
-                <p className="text-body text-fg-muted">{subtitle(lead)}</p>
+                <p className="text-body text-fg-muted max-md:hidden">{subtitle(lead)}</p>
+                {/* Na telefonie zamiast źródła jest numer, bo z tego ekranu się dzwoni (Figma: M03). */}
+                <p className="text-body text-fg-muted md:hidden">
+                  {[lead.interest, lead.city, lead.phone].filter(Boolean).join(" · ")}
+                </p>
+                <span className="pt-1.5 md:hidden">
+                  <StatusBadge status={lead.status} />
+                </span>
               </div>
             </div>
 
-            <StatusStepper leadId={lead.id} status={lead.status} />
+            <div className="max-md:hidden">
+              <StatusStepper leadId={lead.id} status={lead.status} />
+            </div>
+
+            <div className="grid auto-cols-fr grid-flow-col gap-2 md:hidden">
+              <a href={`tel:${lead.phone.replace(/\s/g, "")}`} className={buttonClassName({ className: "h-9" })}>
+                <Phone aria-hidden />
+                Zadzwoń
+              </a>
+              {lead.email && (
+                <a href={`mailto:${lead.email}`} className={buttonClassName({ variant: "secondary", className: "h-9" })}>
+                  <Mail aria-hidden />
+                  E-mail
+                </a>
+              )}
+            </div>
 
             {overdue && <OverdueBanner leadId={lead.id} at={lead.nextContactAt!} note={lead.nextContactNote} now={now} />}
 
@@ -88,18 +127,73 @@ async function LeadCard({ params }: Pick<PageProps<"/leady/[id]">, "params">) {
           </div>
         </div>
 
-        <div className="w-100 shrink-0 overflow-auto border-l border-border px-5 py-6 max-lg:hidden">
-          <DetailsPanel lead={lead} assignable={assignable} now={now} />
-        </div>
+        <div className="w-100 shrink-0 overflow-auto border-l border-border px-5 py-6 max-lg:hidden">{details}</div>
+      </div>
+
+      {/* Dolny pasek akcji na telefonie (Figma: M03). Kroki statusu nie mieszczą się w jednym rzędzie,
+          więc otwierają się w panelu od dołu. */}
+      <div className="flex shrink-0 gap-2 border-t border-border bg-surface px-4 pt-3 pb-4 md:hidden">
+        <Sheet
+          title="Zmień status"
+          trigger={
+            <button type="button" className={buttonClassName({ variant: "secondary", className: "h-10 flex-1" })}>
+              <SquareKanban aria-hidden />
+              Zmień status
+            </button>
+          }
+        >
+          <StatusStepper leadId={lead.id} status={lead.status} />
+        </Sheet>
+        <AddNoteButton className="h-10 flex-1" />
       </div>
     </>
   );
 }
 
-/** Pasek u góry: okruszki i szybkie akcje. Bez leada (w trakcie ładowania) same okruszki. */
-function LeadHeader({ lead }: { lead?: LeadDetails }) {
+/**
+ * Pasek u góry: okruszki i szybkie akcje. Bez leada (w trakcie ładowania) same okruszki.
+ * Na telefonie strzałka powrotu, a pod „…” szczegóły, które na komputerze stoją w prawej kolumnie.
+ */
+function LeadHeader({ lead, details }: { lead?: LeadDetails; details?: React.ReactNode }) {
   return (
-    <header className="flex h-13 shrink-0 items-center gap-2 border-b border-border px-5">
+    <>
+      <header className="grid h-13 shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center px-1 md:hidden">
+        <Link
+          href="/leady"
+          aria-label="Wróć do listy leadów"
+          className="grid size-11 place-items-center rounded-md text-fg outline-none focus-visible:ring-3 focus-visible:ring-brand/25"
+        >
+          <ArrowLeft aria-hidden className="size-5" />
+        </Link>
+        <span aria-hidden className="text-center text-small text-fg-muted">
+          Leady
+        </span>
+        {lead && details && (
+          // Tytułem panelu jest nazwisko, bo sam panel ma już nagłówek „Szczegóły”.
+          <Sheet
+            title={lead.name}
+            trigger={
+              <button
+                type="button"
+                aria-label="Szczegóły leada"
+                className="grid size-11 cursor-pointer place-items-center rounded-md text-fg-secondary outline-none focus-visible:ring-3 focus-visible:ring-brand/25"
+              >
+                <MoreHorizontal aria-hidden className="size-5" />
+              </button>
+            }
+          >
+            {details}
+          </Sheet>
+        )}
+      </header>
+      <DesktopLeadHeader lead={lead} />
+    </>
+  );
+}
+
+function DesktopLeadHeader({ lead }: { lead?: LeadDetails }) {
+  return (
+    <header className="flex h-13 shrink-0 items-center gap-2 border-b border-border px-5 max-md:hidden">
       <nav aria-label="Okruszki" className="flex min-w-0 items-center gap-2 text-body">
         <Link href="/leady" className="flex items-center gap-2 text-fg-muted hover:text-fg">
           <List aria-hidden className="size-5" />
@@ -202,7 +296,7 @@ function LeadCardSkeleton() {
   return (
     <div aria-busy className="flex min-h-0 flex-1">
       <LoadingLabel>Wczytuję lead…</LoadingLabel>
-      <div className="mx-auto flex w-full max-w-194 flex-1 flex-col gap-5 px-8 py-8">
+      <div className="mx-auto flex w-full max-w-194 flex-1 flex-col gap-5 px-8 py-8 max-md:px-4 max-md:pt-1">
         <div className="flex items-center gap-4">
           <Skeleton className="size-12 rounded-full" />
           <div className="flex flex-col gap-2">
