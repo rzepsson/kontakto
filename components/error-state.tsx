@@ -1,25 +1,35 @@
 "use client";
 
-import { RotateCw, TriangleAlert } from "lucide-react";
+import { CircleAlert, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { StateMessage } from "@/components/ui/state-message";
 
+export type ErrorStateCopy = {
+  title?: string;
+  text?: string;
+  /** h2, gdy błąd zastępuje tylko część strony z własnym nagłówkiem h1. */
+  as?: "h1" | "h2";
+};
+
 /**
- * Treść plików error.tsx: nieoczekiwany błąd przy wczytywaniu strony (S03 w Figmie).
- * Szczegółów błędu nie pokazujemy (Next i tak je ukrywa w produkcji), tylko kod `digest`,
- * po którym da się znaleźć ten sam błąd w logach serwera.
+ * Nieoczekiwany błąd przy wczytywaniu (S03 w Figmie). Szczegółów błędu nie pokazujemy (Next i tak je ukrywa
+ * w produkcji), tylko kod `digest`, po którym da się znaleźć ten sam błąd w logach serwera.
  */
 export function ErrorState({
   error,
   retry,
+  title = "Nie udało się wczytać tej strony",
+  text = "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
+  as = "h1",
   home,
   className,
-}: {
+}: ErrorStateCopy & {
   error: unknown;
   retry: () => void;
-  home: { href: string; label: string };
+  /** Tylko tam, gdzie nie ma sidebara, z którego można przejść gdzie indziej. */
+  home?: { href: string; label: string };
   className?: string;
 }) {
   const digest = error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : null;
@@ -31,25 +41,27 @@ export function ErrorState({
 
   return (
     <StateMessage
-      as="h1"
-      icon={TriangleAlert}
+      as={as}
+      icon={CircleAlert}
       tone="danger"
-      title="Nie udało się wczytać tej strony"
+      title={title}
       className={className}
       action={
         <>
           {/* retry pobiera dane od nowa, a nie tylko rysuje ponownie to, co się wysypało. */}
-          <Button onClick={() => retry()}>
+          <Button variant="secondary" onClick={() => retry()}>
             <RotateCw aria-hidden />
             Spróbuj ponownie
           </Button>
-          <Link href={home.href} className={buttonClassName({ variant: "secondary" })}>
-            {home.label}
-          </Link>
+          {home && (
+            <Link href={home.href} className={buttonClassName({ variant: "ghost" })}>
+              {home.label}
+            </Link>
+          )}
         </>
       }
     >
-      Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.
+      {text}
       {digest && (
         <span className="mt-1 block text-small text-fg-muted">
           Jeśli problem się powtarza, podaj kod błędu: <span className="font-mono">{digest}</span>

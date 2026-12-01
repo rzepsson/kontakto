@@ -179,7 +179,7 @@ function Notification({ item, now }: { item: NotificationItem; now: Date }) {
 
 function Empty({ unreadOnly }: { unreadOnly: boolean }) {
   return (
-    <StateMessage icon={BellOff} title={unreadOnly ? "Wszystko przeczytane" : "Brak powiadomień"}>
+    <StateMessage icon={BellOff} title={unreadOnly ? "Wszystko przeczytane" : "Brak powiadomień"} className="py-16">
       {unreadOnly
         ? "Nowe leady, przypisania i terminy kontaktów pojawią się tutaj."
         : "Tutaj trafią nowe leady, przypisania, terminy kontaktów i podsumowanie dnia."}

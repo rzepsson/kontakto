@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   Calendar,
   CalendarCheck,
   CircleCheck,
@@ -14,12 +15,14 @@ import {
   Upload,
   UserCheck,
   Users,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClassName } from "@/components/ui/button";
 import { CountBadge } from "@/components/ui/count-badge";
@@ -66,10 +69,18 @@ export default function LeadsPage({ searchParams }: PageProps<"/leady">) {
         </div>
       </header>
 
-      {/* Lista zależy od sesji i parametrów adresu, więc renderuje się przy każdym żądaniu. */}
-      <Suspense fallback={<LeadsListSkeleton />}>
-        <LeadsList searchParams={searchParams} />
-      </Suspense>
+      {/* Lista zależy od sesji i parametrów adresu, więc renderuje się przy każdym żądaniu.
+          Gdy się nie wczyta, nagłówek z „Dodaj lead” zostaje, a błąd zajmuje tylko miejsce listy. */}
+      <ErrorBoundary
+        as="h2"
+        title="Nie udało się wczytać leadów"
+        text="Serwer nie odpowiada. Sprawdź połączenie i spróbuj ponownie. Twoje dane są bezpieczne."
+        className="flex-1"
+      >
+        <Suspense fallback={<LeadsListSkeleton />}>
+          <LeadsList searchParams={searchParams} />
+        </Suspense>
+      </ErrorBoundary>
     </main>
   );
 }
@@ -265,14 +276,27 @@ const EMPTY_ICON: Record<EmptyListState["kind"], LucideIcon> = {
   all: Inbox,
 };
 
+// Przyciski w stanach z Figmy zawsze mają ikonę: X przy czyszczeniu, strzałkę przy powrocie.
+const ACTION_ICON: Record<EmptyListState["kind"], LucideIcon> = {
+  page: ArrowLeft,
+  search: X,
+  today: List,
+  overdue: List,
+  unassigned: List,
+  all: List,
+};
+
 function EmptyList({ state }: { state: EmptyListState }) {
+  const ActionIcon = ACTION_ICON[state.kind];
   return (
     <StateMessage
       icon={EMPTY_ICON[state.kind]}
       title={state.title}
+      className="h-full"
       action={
         state.action && (
           <Link href={state.action.href} className={buttonClassName({ variant: "secondary" })}>
+            <ActionIcon aria-hidden />
             {state.action.label}
           </Link>
         )
