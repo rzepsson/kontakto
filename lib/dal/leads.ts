@@ -6,6 +6,7 @@ import { cache } from "react";
 import { db } from "../db";
 import { lead, leadActivity, user } from "../db/schema";
 import { CLOSED_STATUSES, type LeadSource, type LeadStatus } from "../leads";
+import { normalizeSearchQuery, PALETTE_RESULT_LIMIT, searchDigits } from "../search";
 import { getCurrentUser, type CurrentUser } from "./user";
 
 /** Szybkie widoki z paska nad tabelą i z sidebara. */
@@ -59,11 +60,7 @@ export async function getLeads({
     .from(lead)
     .leftJoin(owner, eq(owner.id, lead.ownerId))
     .where(and(visibleTo(currentUser), viewFilter(view), searchFilter(query)))
-    // Najpierw to, co trzeba zrobić najwcześniej, a leady bez terminu (w tym zamknięte) na końcu.
-    // Kolejność musi zgadzać się co do joty z indeksami lead_queue_idx i lead_owner_queue_idx
-    // (łącznie z NULLS LAST przy created_at), inaczej Postgres posortuje całą tabelę sam.
-    // `id` na końcu daje stabilną kolejność między stronami, gdy reszta jest równa.
-    .orderBy(sql`${lead.nextContactAt} asc nulls last`, sql`${lead.createdAt} desc nulls last`, asc(lead.id))
+    .orderBy(...queueOrder())
     .limit(LEADS_PAGE_SIZE + 1)
     .offset((page - 1) * LEADS_PAGE_SIZE);
 
@@ -73,6 +70,38 @@ export async function getLeads({
       .map(({ ownerName, ...row }) => ({ ...row, owner: ownerName ? { name: ownerName } : null })),
     hasMore: rows.length > LEADS_PAGE_SIZE,
   };
+}
+
+/** Lead w oknie „Szukaj”: tylko to, co widać w wierszu wyniku. */
+export type LeadSearchHit = Pick<LeadListItem, "id" | "name" | "phone" | "city" | "status">;
+
+/**
+ * Pierwsze leady pasujące do frazy, dla okna „Szukaj” (Ctrl+K). Te same uprawnienia, filtr i kolejność
+ * co lista, żeby „Pokaż wszystkie wyniki” otwierało /leady?q=… z tymi samymi leadami na górze.
+ * `hasMore` mówi, czy na liście jest ich więcej niż w oknie.
+ */
+export async function searchLeads(query: string): Promise<{ items: LeadSearchHit[]; hasMore: boolean }> {
+  const currentUser = await getCurrentUser();
+  const filter = searchFilter(query);
+  // Bez frazy lista pokazałaby wszystko, a okno ma wtedy pokazać same skróty do ekranów.
+  if (!filter) return { items: [], hasMore: false };
+
+  const rows = await db
+    .select({ id: lead.id, name: lead.name, phone: lead.phone, city: lead.city, status: lead.status })
+    .from(lead)
+    .where(and(visibleTo(currentUser), filter))
+    .orderBy(...queueOrder())
+    .limit(PALETTE_RESULT_LIMIT + 1);
+
+  return { items: rows.slice(0, PALETTE_RESULT_LIMIT), hasMore: rows.length > PALETTE_RESULT_LIMIT };
+}
+
+// Najpierw to, co trzeba zrobić najwcześniej, a leady bez terminu (w tym zamknięte) na końcu.
+// Kolejność musi zgadzać się co do joty z indeksami lead_queue_idx i lead_owner_queue_idx
+// (łącznie z NULLS LAST przy created_at), inaczej Postgres posortuje całą tabelę sam.
+// `id` na końcu daje stabilną kolejność między stronami, gdy reszta jest równa.
+function queueOrder() {
+  return [sql`${lead.nextContactAt} asc nulls last`, sql`${lead.createdAt} desc nulls last`, asc(lead.id)] as const;
 }
 
 /** Liczniki do widoków. Jedno zapytanie zamiast czterech; `cache`, bo pytają o nie i sidebar, i lista. */
@@ -224,18 +253,18 @@ function viewFilter(view: LeadView): SQL | undefined {
 
 // Szuka po nazwisku, miejscowości i telefonie, każde pole po swoim indeksie (migracje 0002 i 0003).
 // - f_unaccent po obu stronach: „olesnica” znajdzie „Oleśnica”,
-// - telefon porównujemy po samych cyfrach: „500000002” znajdzie „500 000 002”.
-// Telefonu szukamy dopiero od 3 cyfr, inaczej „Jan 2” pasowałoby do niemal każdego numeru.
+// - telefon porównujemy po samych cyfrach (searchDigits): „500000002” znajdzie „500 000 002”.
+// Z tego filtra korzystają i lista (getLeads), i okno „Szukaj” (searchLeads), więc oba znajdują to samo.
 function searchFilter(query: string | undefined): SQL | undefined {
-  const text = query?.trim().slice(0, 100);
+  const text = normalizeSearchQuery(query ?? "");
   if (!text) return undefined;
 
   const pattern = `%${escapeLike(text)}%`;
-  const digits = text.replace(/\D/g, "");
+  const digits = searchDigits(text);
   return or(
     sql`f_unaccent(${lead.name}) ilike f_unaccent(${pattern})`,
     sql`f_unaccent(${lead.city}) ilike f_unaccent(${pattern})`,
-    digits.length >= 3 ? sql`${lead.phoneDigits} like ${`%${digits}%`}` : undefined,
+    digits ? sql`${lead.phoneDigits} like ${`%${digits}%`}` : undefined,
   );
 }
 
