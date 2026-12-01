@@ -2,6 +2,7 @@ import { Eye, EyeOff, SquareKanban } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { getAssignableUsers } from "@/lib/dal/lead";
 import { getPipeline, type PipelineFilters } from "@/lib/dal/leads";
@@ -24,7 +25,7 @@ export default function PipelinePage({ searchParams }: PageProps<"/pipeline">) {
         fallback={
           <>
             <Header />
-            <p className="p-5 text-small text-fg-muted">Wczytuję pipeline…</p>
+            <BoardSkeleton />
           </>
         }
       >
@@ -47,6 +48,27 @@ async function Pipeline({ searchParams }: Pick<PageProps<"/pipeline">, "searchPa
       <Filters filters={filters} assignable={assignable} />
       <Board columns={columns} now={new Date()} />
     </>
+  );
+}
+
+// Kolumny w tych samych wymiarach co tablica (board.tsx), z kilkoma kartami w każdej.
+function BoardSkeleton() {
+  return (
+    <div aria-busy className="flex min-h-0 flex-1 gap-3 overflow-hidden p-5">
+      <LoadingLabel>Wczytuję pipeline…</LoadingLabel>
+      {[3, 2, 2, 1].map((cards, column) => (
+        <div key={column} className="flex w-70 shrink-0 flex-col gap-2 rounded-lg bg-subtle px-2 pt-3 pb-2">
+          <Skeleton className="mx-1 mb-1 h-4 w-24 bg-border" />
+          {Array.from({ length: cards }, (_, card) => (
+            <div key={card} className="flex h-21 flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+              <Skeleton className="h-3.5 w-36" />
+              <Skeleton className="h-3 w-44" />
+              <Skeleton className="mt-auto h-3 w-24" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 

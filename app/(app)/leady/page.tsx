@@ -1,4 +1,21 @@
-import { Calendar, List, MapPin, Phone, Search, SquareKanban, Sun, Upload, Users, type LucideIcon } from "lucide-react";
+import {
+  Calendar,
+  CalendarCheck,
+  CircleCheck,
+  FileX,
+  Inbox,
+  List,
+  MapPin,
+  Phone,
+  Search,
+  SearchX,
+  SquareKanban,
+  Sun,
+  Upload,
+  UserCheck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
@@ -6,6 +23,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClassName } from "@/components/ui/button";
 import { CountBadge } from "@/components/ui/count-badge";
+import { StateMessage } from "@/components/ui/state-message";
 import { cn } from "@/lib/cn";
 import {
   getLeadCounts,
@@ -20,9 +38,10 @@ import { getAssignableUsers } from "@/lib/dal/lead";
 import { getCurrentUser } from "@/lib/dal/user";
 import { SOURCE_LABEL } from "@/lib/leads";
 import { NewLeadPanel } from "../_new-lead/new-lead-panel";
+import { LeadsListSkeleton } from "./list-skeleton";
 import { NextContact } from "./next-contact";
 import { StatusBadge } from "./status-badge";
-import { pageFromParam, viewFromParam, viewHref, VIEWS } from "./views";
+import { emptyListState, pageFromParam, viewFromParam, viewHref, VIEWS, type EmptyListState } from "./views";
 
 export const metadata: Metadata = {
   title: "Leady",
@@ -48,7 +67,7 @@ export default function LeadsPage({ searchParams }: PageProps<"/leady">) {
       </header>
 
       {/* Lista zależy od sesji i parametrów adresu, więc renderuje się przy każdym żądaniu. */}
-      <Suspense fallback={<p className="p-5 text-small text-fg-muted">Wczytuję leady…</p>}>
+      <Suspense fallback={<LeadsListSkeleton />}>
         <LeadsList searchParams={searchParams} />
       </Suspense>
     </main>
@@ -94,11 +113,11 @@ async function LeadsList({ searchParams }: Pick<PageProps<"/leady">, "searchPara
     <>
       <Toolbar view={view} query={query} counts={counts} isManager={isManager} />
       <div className="min-h-0 flex-1 overflow-auto">
-        <LeadsTable
-          leads={items}
-          showOwner={isManager}
-          emptyText={query ? "Nic nie pasuje do wyszukiwania." : "Brak leadów w tym widoku."}
-        />
+        {items.length === 0 ? (
+          <EmptyList state={emptyListState({ view, query, page, isManager })} />
+        ) : (
+          <LeadsTable leads={items} showOwner={isManager} />
+        )}
       </div>
       {(page > 1 || hasMore) && (
         <Pagination
@@ -237,7 +256,34 @@ const COLUMNS: { key: string; label: string; icon: LucideIcon; width: number; ow
 
 const cell = "h-9 border-r border-b border-border px-2 last:border-r-0";
 
-function LeadsTable({ leads, showOwner, emptyText }: { leads: LeadListItem[]; showOwner: boolean; emptyText: string }) {
+const EMPTY_ICON: Record<EmptyListState["kind"], LucideIcon> = {
+  page: FileX,
+  search: SearchX,
+  today: CalendarCheck,
+  overdue: CircleCheck,
+  unassigned: UserCheck,
+  all: Inbox,
+};
+
+function EmptyList({ state }: { state: EmptyListState }) {
+  return (
+    <StateMessage
+      icon={EMPTY_ICON[state.kind]}
+      title={state.title}
+      action={
+        state.action && (
+          <Link href={state.action.href} className={buttonClassName({ variant: "secondary" })}>
+            {state.action.label}
+          </Link>
+        )
+      }
+    >
+      {state.text}
+    </StateMessage>
+  );
+}
+
+function LeadsTable({ leads, showOwner }: { leads: LeadListItem[]; showOwner: boolean }) {
   const columns = COLUMNS.filter((column) => showOwner || !column.ownerOnly);
   const now = new Date();
 
@@ -261,13 +307,6 @@ function LeadsTable({ leads, showOwner, emptyText }: { leads: LeadListItem[]; sh
         </tr>
       </thead>
       <tbody>
-        {leads.length === 0 && (
-          <tr>
-            <td colSpan={columns.length} className="px-5 py-10 text-center text-fg-muted">
-              {emptyText}
-            </td>
-          </tr>
-        )}
         {leads.map((lead) => (
           <tr key={lead.id} className="hover:bg-hover">
             <td className={cell}>

@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CountBadge } from "@/components/ui/count-badge";
+import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
+import { StateMessage } from "@/components/ui/state-message";
 import { cn } from "@/lib/cn";
 import { getNotifications, NOTIFICATIONS_LIMIT, type NotificationItem } from "@/lib/dal/notifications";
 import {
@@ -40,7 +42,7 @@ export default function NotificationsPage({ searchParams }: PageProps<"/powiadom
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto flex w-full max-w-180 flex-col gap-3 px-5 pt-6 pb-10">
           {/* Lista zależy od sesji i adresu, więc renderuje się przy każdym żądaniu. */}
-          <Suspense fallback={<p className="text-small text-fg-muted">Wczytuję powiadomienia…</p>}>
+          <Suspense fallback={<NotificationsSkeleton />}>
             <NotificationsContent searchParams={searchParams} />
           </Suspense>
         </div>
@@ -50,8 +52,7 @@ export default function NotificationsPage({ searchParams }: PageProps<"/powiadom
 }
 
 async function NotificationsContent({ searchParams }: Pick<PageProps<"/powiadomienia">, "searchParams">) {
-  const unreadOnly = (await searchParams).widok === UNREAD_PARAM;
-  const { items, unread } = await getNotifications({ unreadOnly });
+  const unreadOnly = (await searchParams).widok === UNREAD_PARAM;  const { items, unread } = await getNotifications({ unreadOnly });
   const now = new Date();
 
   return (
@@ -86,6 +87,31 @@ async function NotificationsContent({ searchParams }: Pick<PageProps<"/powiadomi
         <p className="text-caption text-fg-muted">Pokazujemy {NOTIFICATIONS_LIMIT} najnowszych powiadomień.</p>
       )}
     </>
+  );
+}
+
+function NotificationsSkeleton() {
+  return (
+    <div aria-busy className="flex flex-col gap-3">
+      <LoadingLabel>Wczytuję powiadomienia…</LoadingLabel>
+      <div className="flex gap-2">
+        <Skeleton className="h-7.5 w-24 rounded-md" />
+        <Skeleton className="h-7.5 w-36 rounded-md" />
+      </div>
+      <Skeleton className="mt-1 h-3 w-10" />
+      <div className="divide-y divide-border rounded-lg border border-border">
+        {[0, 1, 2, 3].map((row) => (
+          <div key={row} className="flex items-start gap-3 px-4 py-3">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <div className="flex flex-1 flex-col gap-2 pt-0.5">
+              <Skeleton className="h-3.5 w-64" />
+              <Skeleton className="h-3 w-48" />
+              <Skeleton className="h-2.5 w-16" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -153,16 +179,10 @@ function Notification({ item, now }: { item: NotificationItem; now: Date }) {
 
 function Empty({ unreadOnly }: { unreadOnly: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-      <span className="grid size-12 place-items-center rounded-lg bg-subtle text-fg-secondary">
-        <BellOff aria-hidden className="size-5" />
-      </span>
-      <h2 className="text-h3">{unreadOnly ? "Wszystko przeczytane" : "Brak powiadomień"}</h2>
-      <p className="max-w-90 text-body text-fg-secondary">
-        {unreadOnly
-          ? "Nowe leady, przypisania i terminy kontaktów pojawią się tutaj."
-          : "Tutaj trafią nowe leady, przypisania, terminy kontaktów i podsumowanie dnia."}
-      </p>
-    </div>
+    <StateMessage icon={BellOff} title={unreadOnly ? "Wszystko przeczytane" : "Brak powiadomień"}>
+      {unreadOnly
+        ? "Nowe leady, przypisania i terminy kontaktów pojawią się tutaj."
+        : "Tutaj trafią nowe leady, przypisania, terminy kontaktów i podsumowanie dnia."}
+    </StateMessage>
   );
 }

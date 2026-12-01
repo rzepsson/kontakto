@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClassName } from "@/components/ui/button";
+import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
+import { StateMessage } from "@/components/ui/state-message";
 import { daysFrom, formatDate, formatRelativeDateTime } from "@/lib/dates";
 import { getAssignableUsers, getLead, getLeadActivity, type LeadActivityItem, type LeadDetails } from "@/lib/dal/lead";
 import { isClosed, type ActivityType, type LeadSource } from "@/lib/leads";
@@ -24,7 +26,14 @@ export default function LeadPage({ params }: PageProps<"/leady/[id]">) {
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       {/* Lead zależy od sesji (kto pyta) i od id z adresu, więc cała karta renderuje się przy żądaniu. */}
-      <Suspense fallback={<LeadHeader />}>
+      <Suspense
+        fallback={
+          <>
+            <LeadHeader />
+            <LeadCardSkeleton />
+          </>
+        }
+      >
         <LeadCard params={params} />
       </Suspense>
     </main>
@@ -188,23 +197,50 @@ function EventIcon({ type }: { type: Exclude<ActivityType, "note"> }) {
 }
 
 /** Stan z Figmy „S02”: handlowiec otworzył link do leada, który należy do kogoś innego. */
+// Układ karty: nagłówek z awatarem, kroki statusu i notatka po lewej, szczegóły po prawej.
+function LeadCardSkeleton() {
+  return (
+    <div aria-busy className="flex min-h-0 flex-1">
+      <LoadingLabel>Wczytuję lead…</LoadingLabel>
+      <div className="mx-auto flex w-full max-w-194 flex-1 flex-col gap-5 px-8 py-8">
+        <div className="flex items-center gap-4">
+          <Skeleton className="size-12 rounded-full" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-6 w-52" />
+            <Skeleton className="h-3.5 w-72" />
+          </div>
+        </div>
+        <Skeleton className="h-8 w-80 rounded-md" />
+        <Skeleton className="h-24 w-full rounded-lg" />
+      </div>
+      <div className="flex w-100 shrink-0 flex-col gap-4 border-l border-border px-5 py-6 max-lg:hidden">
+        <Skeleton className="h-4 w-24" />
+        {Array.from({ length: 8 }, (_, row) => (
+          <Skeleton key={row} className="h-3.5 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function NoAccess() {
   return (
     <>
       <LeadHeader />
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="grid size-12 place-items-center rounded-lg bg-subtle text-fg-secondary">
-          <Lock aria-hidden className="size-5" />
-        </span>
-        <h1 className="text-h3">Nie masz dostępu do tego leada</h1>
-        <p className="max-w-90 text-body text-fg-secondary">
-          Ten lead jest przypisany do innej osoby. Poproś szefa zespołu o przepisanie albo wróć do swoich leadów.
-        </p>
-        <Link href="/leady" className={buttonClassName({ variant: "secondary", className: "mt-1" })}>
-          <ArrowLeft aria-hidden />
-          Wróć do moich leadów
-        </Link>
-      </div>
+      <StateMessage
+        as="h1"
+        icon={Lock}
+        title="Nie masz dostępu do tego leada"
+        className="flex-1"
+        action={
+          <Link href="/leady" className={buttonClassName({ variant: "secondary" })}>
+            <ArrowLeft aria-hidden />
+            Wróć do moich leadów
+          </Link>
+        }
+      >
+        Ten lead jest przypisany do innej osoby. Poproś szefa zespołu o przepisanie albo wróć do swoich leadów.
+      </StateMessage>
     </>
   );
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonClassName } from "@/components/ui/button";
+import { StateMessage } from "@/components/ui/state-message";
 import { canManageTeam, getTeam } from "@/lib/dal/team";
 import { InviteDialog } from "./invite-dialog";
 import { TeamTable, TeamTableSkeleton } from "./team-table";
@@ -46,18 +47,18 @@ async function TeamContent() {
 // Handlowiec nie ma tej pozycji w menu, ale może trafić tu z adresu.
 function NoAccess() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <span className="grid size-12 place-items-center rounded-lg bg-subtle text-fg-secondary">
-        <Lock aria-hidden className="size-5" />
-      </span>
-      <h2 className="text-h3">Zespołem zarządza szef</h2>
-      <p className="max-w-90 text-body text-fg-secondary">
-        Szef zaprasza nowe osoby, nadaje role i dezaktywuje konta. Jeśli coś trzeba zmienić w Twoim koncie, daj mu znać.
-      </p>
-      <Link href="/leady" className={buttonClassName({ variant: "secondary", className: "mt-1" })}>
-        <ArrowLeft aria-hidden />
-        Wróć do moich leadów
-      </Link>
-    </div>
+    <StateMessage
+      icon={Lock}
+      title="Zespołem zarządza szef"
+      className="h-full"
+      action={
+        <Link href="/leady" className={buttonClassName({ variant: "secondary" })}>
+          <ArrowLeft aria-hidden />
+          Wróć do moich leadów
+        </Link>
+      }
+    >
+      Szef zaprasza nowe osoby, nadaje role i dezaktywuje konta. Jeśli coś trzeba zmienić w Twoim koncie, daj mu znać.
+    </StateMessage>
   );
 }

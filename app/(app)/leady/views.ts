@@ -30,3 +30,63 @@ export function viewHref(param: string | null, query?: string, page = 1) {
   const qs = search.toString();
   return qs ? `/leady?${qs}` : "/leady";
 }
+
+export type EmptyListState = {
+  /** Po tym strona dobiera ikonę. */
+  kind: "page" | "search" | LeadView;
+  title: string;
+  text: string;
+  action?: { label: string; href: string };
+};
+
+/** Co pokazać zamiast pustej listy: inny komunikat po wyszukiwaniu, inny w pustym widoku, inny na pustej liście. */
+export function emptyListState({
+  view,
+  query,
+  page,
+  isManager,
+}: {
+  view: LeadView;
+  query: string;
+  page: number;
+  isManager: boolean;
+}): EmptyListState {
+  const param = VIEWS.find((item) => item.view === view)?.param ?? null;
+  const showAll = { label: "Pokaż wszystkie leady", href: "/leady" };
+
+  // Stary link do dalszej strony, a lista w międzyczasie się skróciła.
+  if (page > 1) {
+    return {
+      kind: "page",
+      title: "Ta strona jest już pusta",
+      text: "Lista skróciła się, od kiedy otwarto ten link.",
+      action: { label: "Wróć na pierwszą stronę", href: viewHref(param, query) },
+    };
+  }
+  if (query) {
+    const shown = query.length > 40 ? `${query.slice(0, 40)}…` : query;
+    return {
+      kind: "search",
+      title: `Nic nie pasuje do „${shown}”`,
+      text: "Sprawdź pisownię albo szukaj po numerze telefonu lub miejscowości.",
+      action: { label: "Wyczyść wyszukiwanie", href: viewHref(param) },
+    };
+  }
+  switch (view) {
+    case "today":
+      return { kind: view, title: "Na dziś nic nie zaplanowano", text: "Terminy kontaktów ustawisz w karcie leada.", action: showAll };
+    case "overdue":
+      return { kind: view, title: "Wszystko na bieżąco", text: "Żaden kontakt nie czeka po terminie.", action: showAll };
+    case "unassigned":
+      return {
+        kind: view,
+        title: "Każdy lead ma opiekuna",
+        text: "Tutaj trafią nowe leady z formularza i importu, gdy będą czekać na przypisanie.",
+        action: showAll,
+      };
+    case "all":
+      return isManager
+        ? { kind: view, title: "Nie ma jeszcze leadów", text: "Dodaj pierwszego przyciskiem „Dodaj lead” albo zaimportuj listę z Excela." }
+        : { kind: view, title: "Nie masz jeszcze leadów", text: "Szef przypisze Ci klientów, a nowych dodasz przyciskiem „Dodaj lead”." };
+  }
+}

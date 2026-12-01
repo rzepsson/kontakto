@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { getDashboard, type DashboardData } from "@/lib/dal/dashboard";
 import { getCurrentUser } from "@/lib/dal/user";
@@ -61,36 +62,32 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-4 p-6" aria-busy>
-      <p className="sr-only">Wczytuję dashboard…</p>
+      <LoadingLabel>Wczytuję dashboard…</LoadingLabel>
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
           <div key={index} className="flex h-27 flex-col gap-3 rounded-lg border border-border px-4 py-3.5">
-            <SkeletonLine className="h-3.5 w-28" />
-            <SkeletonLine className="h-7 w-20" />
-            <SkeletonLine className="h-3 w-36" />
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-7 w-20" />
+            <Skeleton className="h-3 w-36" />
           </div>
         ))}
       </div>
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="flex h-50 flex-1 flex-col gap-4 rounded-lg border border-border p-4">
-          <SkeletonLine className="h-4 w-44" />
+          <Skeleton className="h-4 w-44" />
           {["w-3/4", "w-1/2", "w-1/4", "w-1/8"].map((width) => (
-            <SkeletonLine key={width} className={cn("h-5.5", width)} />
+            <Skeleton key={width} className={cn("h-5.5", width)} />
           ))}
         </div>
         <div className="flex h-50 flex-col gap-4 rounded-lg border border-border p-4 lg:w-95 lg:shrink-0">
-          <SkeletonLine className="h-4 w-52" />
+          <Skeleton className="h-4 w-52" />
           {["w-2/3", "w-1/4", "w-1/5", "w-1/8"].map((width) => (
-            <SkeletonLine key={width} className={cn("h-2.5", width)} />
+            <Skeleton key={width} className={cn("h-2.5", width)} />
           ))}
         </div>
       </div>
     </div>
   );
-}
-
-function SkeletonLine({ className }: { className: string }) {
-  return <span aria-hidden className={cn("block rounded-sm bg-subtle motion-safe:animate-pulse", className)} />;
 }
 
 const TREND_CLASS: Record<Trend, string> = {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import type { PendingInvite, TeamMember, TeamOverview } from "@/lib/dal/team";
 import { describeInviteExpiry, formatLastActive, ROLE_LABEL } from "@/lib/team";
@@ -135,12 +136,13 @@ function StatusCell({ tone, children }: { tone: StatusTone; children: ReactNode 
 /** Szkielet o wymiarach tabeli, żeby po wczytaniu nic nie skakało. */
 export function TeamTableSkeleton() {
   return (
-    <div aria-hidden className="min-w-250">
+    <div aria-busy className="min-w-250">
+      <LoadingLabel>Wczytuję zespół…</LoadingLabel>
       <div className="h-8 bg-hover" />
       {Array.from({ length: 4 }, (_, index) => (
         <div key={index} className="flex h-15 items-center gap-2.5 border-b border-border px-5">
-          <span className="size-8 rounded-full bg-subtle" />
-          <span className="h-3 w-40 rounded-sm bg-subtle" />
+          <Skeleton className="size-8 rounded-full" />
+          <Skeleton className="h-3 w-40" />
         </div>
       ))}
     </div>
