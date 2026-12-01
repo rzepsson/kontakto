@@ -6,6 +6,7 @@ import { cache } from "react";
 import { db } from "../db";
 import { lead, leadActivity, user } from "../db/schema";
 import { phoneKey, type ActivityData, type ActivityType, type LeadSource, type LeadStatus } from "../leads";
+import { notifyUser, resolveFormLeadNotifications } from "./notifications";
 import { getCurrentUser, type CurrentUser } from "./user";
 
 // Jeden lead: karta, jego historia i wszystkie zmiany. Każda funkcja sama sprawdza uprawnienia,
@@ -217,6 +218,15 @@ export async function assignLead(id: string, ownerId: string | null) {
       type: "owner_changed",
       data: { ownerName },
     });
+    if (ownerId) {
+      await resolveFormLeadNotifications(tx, id);
+      await notifyUser(tx, {
+        userId: ownerId,
+        type: "assigned",
+        leadId: id,
+        data: { leadName: current.name, interest: current.interest, actorName: currentUser.name },
+      });
+    }
   });
 }
 
@@ -271,6 +281,12 @@ export async function createLead(input: NewLead): Promise<string> {
     // Wpis o przypisaniu tylko wtedy, gdy szef wskazał kogoś innego. Handlowiec dodaje leady dla siebie.
     if (owner && owner.id !== actorId) {
       history.push({ leadId: created.id, actorId, type: "owner_changed", data: { ownerName: owner.name } });
+      await notifyUser(tx, {
+        userId: owner.id,
+        type: "assigned",
+        leadId: created.id,
+        data: { leadName: input.name, interest: input.interest || null, actorName: currentUser.name },
+      });
     }
     if (input.nextContactAt) {
       history.push({ leadId: created.id, actorId, type: "next_contact_set", data: { at: input.nextContactAt.toISOString() } });
@@ -296,7 +312,7 @@ async function withLeadForUpdate(
   change: (context: {
     tx: Transaction;
     currentUser: CurrentUser;
-    current: { status: LeadStatus; ownerId: string | null };
+    current: { status: LeadStatus; ownerId: string | null; name: string; interest: string | null };
   }) => Promise<void>,
 ) {
   if (!UUID.test(id)) throw new LeadChangeError("Nie ma takiego leada.");
@@ -304,7 +320,7 @@ async function withLeadForUpdate(
 
   await db.transaction(async (tx) => {
     const [current] = await tx
-      .select({ status: lead.status, ownerId: lead.ownerId })
+      .select({ status: lead.status, ownerId: lead.ownerId, name: lead.name, interest: lead.interest })
       .from(lead)
       .where(eq(lead.id, id))
       .for("update");

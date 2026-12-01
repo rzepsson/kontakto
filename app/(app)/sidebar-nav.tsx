@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Clock, LayoutDashboard, List, SquareKanban, Upload, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Bell, CircleAlert, Clock, LayoutDashboard, List, SquareKanban, Upload, UserPlus, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CountBadge } from "@/components/ui/count-badge";
@@ -9,7 +9,7 @@ import type { LeadCounts } from "@/lib/dal/leads";
 import { viewHref, VIEWS } from "./leady/views";
 
 // Klient, bo podświetlenie aktywnej pozycji zależy od adresu (ścieżka + ?widok=).
-// Pozostałe pozycje z Figmy (Szukaj, Powiadomienia) dojdą razem z ich ekranami.
+// „Szukaj” z Figmy dojdzie razem ze swoim ekranem.
 
 const VIEW_ICON: Partial<Record<keyof LeadCounts, LucideIcon>> = {
   today: Clock,
@@ -17,7 +17,15 @@ const VIEW_ICON: Partial<Record<keyof LeadCounts, LucideIcon>> = {
   unassigned: UserPlus,
 };
 
-export function SidebarNav({ counts, isManager }: { counts: LeadCounts; isManager: boolean }) {
+export function SidebarNav({
+  counts,
+  unreadNotifications,
+  isManager,
+}: {
+  counts: LeadCounts;
+  unreadNotifications: number;
+  isManager: boolean;
+}) {
   const pathname = usePathname();
   const currentView = useSearchParams().get("widok");
   const onLeads = pathname === "/leady";
@@ -29,6 +37,14 @@ export function SidebarNav({ counts, isManager }: { counts: LeadCounts; isManage
       <NavItem href="/dashboard" icon={LayoutDashboard} label="Dashboard" active={pathname === "/dashboard"} />
       <NavItem href="/leady" icon={List} label="Leady" active={inLeads && !(onLeads && currentView)} />
       <NavItem href="/pipeline" icon={SquareKanban} label="Pipeline" active={pathname === "/pipeline"} />
+      <NavItem
+        href="/powiadomienia"
+        icon={Bell}
+        label="Powiadomienia"
+        count={unreadNotifications}
+        countLabel="nieprzeczytane"
+        active={pathname === "/powiadomienia"}
+      />
       {/* Importuje tylko szef (lib/dal/import.ts), handlowiec tej pozycji nie widzi. */}
       {isManager && <NavItem href="/import" icon={Upload} label="Import z Excela" active={pathname === "/import"} />}
       {/* Zespołem zarządza tylko szef (lib/dal/team.ts). */}
@@ -54,12 +70,15 @@ function NavItem({
   icon: Icon,
   label,
   count,
+  countLabel,
   active,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
   count?: number;
+  /** Co liczy licznik, dla czytników ekranu (sama liczba przy „Powiadomieniach” niewiele mówi). */
+  countLabel?: string;
   active: boolean;
 }) {
   return (
@@ -76,6 +95,7 @@ function NavItem({
       <span className="flex-1 truncate">{label}</span>
       {/* Zero nie jest informacją, więc pusty licznik chowamy. */}
       {count ? <CountBadge count={count} tone="accent" /> : null}
+      {count && countLabel ? <span className="sr-only">{countLabel}</span> : null}
     </Link>
   );
 }

@@ -4,6 +4,7 @@ import { and, count, eq, gt, lt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "../db";
 import { formSubmission, lead, leadActivity } from "../db/schema";
+import { notifyManagers } from "./notifications";
 import { checkFormStart, clientIp, FORM_GUARD, hashIp, signFormStart, type FormStartCheck } from "../public-form";
 
 // Lead z publicznego formularza na stronie firmy (/wycena). Bez sesji, więc ta funkcja sama pilnuje
@@ -96,6 +97,12 @@ export async function submitPublicLead(
       actorId: null,
       type: "created",
       data: { source: "form", consent: true },
+    });
+    // Lead czeka w puli, więc dowiaduje się o nim każdy szef, który może go przypisać.
+    await notifyManagers(tx, {
+      type: "new_form_lead",
+      leadId: created.id,
+      data: { leadName: input.name, interest: input.interest ?? null, city: input.city ?? null },
     });
     await tx.insert(formSubmission).values({ ipHash });
     return { status: "created" } as const;

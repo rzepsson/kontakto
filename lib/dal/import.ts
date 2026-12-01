@@ -7,6 +7,7 @@ import { db } from "../db";
 import { lead, leadActivity, leadImport, user } from "../db/schema";
 import { phoneKey, type LeadStatus } from "../leads";
 import { getAssignableUsers, LeadChangeError } from "./lead";
+import { notifyUser } from "./notifications";
 import { getCurrentUser, type CurrentUser } from "./user";
 
 // Import leadów z Excela/CSV. Importuje tylko szef: to on rozdziela leady, a handlowiec z dostępem
@@ -159,6 +160,12 @@ export async function importLeads(input: ImportLeadsInput): Promise<ImportResult
       await tx
         .insert(leadActivity)
         .values(created.map(({ id }) => ({ leadId: id, actorId, type: "owner_changed" as const, data: { ownerName: assignee.name } })));
+      // Jedno zbiorcze powiadomienie na cały import, a nie po jednym na wiersz.
+      await notifyUser(tx, {
+        userId: assignee.id,
+        type: "assigned",
+        data: { count: created.length, actorName: currentUser.name, fileName: input.fileName },
+      });
     }
     const notes = created.flatMap(({ id, row }) => (row.note ? [{ leadId: id, actorId, type: "note" as const, body: row.note }] : []));
     if (notes.length > 0) await tx.insert(leadActivity).values(notes);

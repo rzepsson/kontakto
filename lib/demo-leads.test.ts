@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_USERS } from "./demo";
-import { buildDemoActivity, buildDemoLeads } from "./demo-leads";
+import { buildDemoActivity, buildDemoLeads, buildDemoNotifications } from "./demo-leads";
 
-// Reset demo działa co pół godziny o każdej porze, więc dane muszą być spójne niezależnie od tego,
+// Reset demo odpala się o każdej porze (przy wejściu do demo i w nocy), więc dane muszą być spójne niezależnie od tego,
 // kiedy jest „teraz”: w środku dnia, w nocy, tuż przed północą i w dniu zmiany czasu.
 const moments = {
   "w południe": new Date("2026-11-30T11:00:00Z"),
@@ -42,6 +42,31 @@ describe.each(Object.entries(moments))("dane demo wgrane %s", (_, now) => {
     for (const lead of leads) {
       const assigned = activity.some((entry) => entry.leadId === lead.id && entry.type === "owner_changed");
       expect(assigned).toBe(lead.ownerId !== null);
+    }
+  });
+
+  const notifications = buildDemoNotifications(leads, activity, userIds, now);
+
+  it("powiadomienia zgadzają się z historią: ten sam czas, adresat to szef albo opiekun leada", () => {
+    expect(notifications.length).toBeGreaterThan(0);
+    for (const item of notifications) {
+      const lead = leads.find((candidate) => candidate.id === item.leadId)!;
+      const event = activity.find(
+        (entry) => entry.leadId === item.leadId && entry.type === (item.type === "assigned" ? "owner_changed" : "created"),
+      )!;
+      expect(item.createdAt).toEqual(event.createdAt);
+      expect(item.createdAt.getTime()).toBeLessThanOrEqual(now.getTime());
+      expect(item.userId).toBe(item.type === "assigned" ? lead.ownerId : userIds[DEMO_USERS[0].email]);
+      // Przeczytane w chwili zdarzenia albo wcale; nigdy „przeczytane, zanim przyszło”.
+      if (item.readAt) expect(item.readAt.getTime()).toBeGreaterThanOrEqual(item.createdAt.getTime());
+    }
+  });
+
+  it("lead z formularza wciąż w puli czeka na szefa jako nieprzeczytany", () => {
+    const pooled = leads.filter((lead) => lead.source === "form" && lead.ownerId === null && lead.createdAt.getTime() > now.getTime() - 86_400_000);
+    expect(pooled.length).toBeGreaterThan(0);
+    for (const lead of pooled) {
+      expect(notifications.find((item) => item.leadId === lead.id)).toMatchObject({ type: "new_form_lead", readAt: null });
     }
   });
 });

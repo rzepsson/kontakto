@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { getLeadCounts } from "@/lib/dal/leads";
+import { getUnreadNotificationCount } from "@/lib/dal/notifications";
 import { getCurrentUser } from "@/lib/dal/user";
 import { SidebarNav } from "./sidebar-nav";
 import { UserMenu } from "./user-menu";
@@ -35,8 +36,8 @@ export function Sidebar() {
 }
 
 async function Nav() {
-  const [user, counts] = await Promise.all([getCurrentUser(), getLeadCounts()]);
-  return <SidebarNav counts={counts} isManager={user.role === "manager"} />;
+  const [user, counts, unread] = await Promise.all([getCurrentUser(), getLeadCounts(), getUnreadNotificationCount()]);
+  return <SidebarNav counts={counts} unreadNotifications={unread} isManager={user.role === "manager"} />;
 }
 
 // Zanim przyjdą dane, pokazujemy same główne linki, żeby nawigacja nie „skakała”.

@@ -16,10 +16,15 @@ export const DEMO_INVITE = { name: "Ola Przyszła", email: "ola.p@example.com", 
 export type DemoRole = (typeof DEMO_USERS)[number]["role"];
 
 /**
- * Co ile minut dane demo wracają do stanu początkowego. Ta wartość trafia do tekstu na stronie logowania;
- * sam harmonogram jest w .github/workflows/reset-demo.yml i trzeba go zmieniać razem z nią.
+ * Po ilu minutach od ostatniego resetu wejście do demo przywraca dane do stanu początkowego.
+ * Ta wartość trafia też do tekstu na stronie logowania.
  */
 export const DEMO_RESET_MINUTES = 30;
+
+/** Czy przy wejściu do demo trzeba najpierw przywrócić dane (`lastResetAt` = null: jeszcze nigdy). */
+export function isDemoResetDue(lastResetAt: Date | null, now: Date): boolean {
+  return !lastResetAt || now.getTime() - lastResetAt.getTime() >= DEMO_RESET_MINUTES * 60 * 1000;
+}
 
 /** Konto, na które loguje przycisk demo danej roli. */
 export const DEMO_LOGIN_EMAIL: Record<DemoRole, string> = {

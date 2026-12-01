@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -12,6 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { ACTIVITY_TYPES, LEAD_SOURCES, LEAD_STATUSES, type ActivityData } from "../leads";
+import { NOTIFICATION_TYPES, type NotificationData } from "../notifications";
 
 // Role w Kontakto: szef widzi wszystkie leady, handlowiec tylko swoje.
 export const userRole = pgEnum("user_role", ["manager", "rep"]);
@@ -223,6 +225,54 @@ export const lead = pgTable(
       .on(table.ownerId, table.status, table.nextContactAt, table.offerValue)
       .where(sql`status not in ('won', 'lost')`),
   ],
+);
+
+// Powiadomienia w aplikacji. Zdarzenia (nowy lead z formularza, przypisanie) zapisujemy w tej samej transakcji
+// co samą zmianę. Powiadomienia zależne od czasu (termin kontaktu, zaległość, podsumowanie dnia) powstają
+// „z opóźnieniem”, przy pierwszym żądaniu danej osoby po ich chwili (lib/dal/notifications.ts), dlatego
+// created_at to chwila zdarzenia, a nie zapisu.
+export const notificationType = pgEnum("notification_type", NOTIFICATION_TYPES);
+
+export const notification = pgTable(
+  "notification",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: notificationType("type").notNull(),
+    // Usunięty lead zabiera swoje powiadomienia ze sobą (np. przy resecie demo).
+    leadId: uuid("lead_id").references(() => lead.id, { onDelete: "cascade" }),
+    data: jsonb("data").$type<NotificationData>().notNull(),
+    // Klucz powiadomień czasowych, np. „due:<lead>:<termin>”. Unikalny na osobę, więc dwa równoległe
+    // żądania nie utworzą tego samego powiadomienia dwa razy. Zdarzenia go nie mają.
+    dedupeKey: text("dedupe_key"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    uniqueIndex("notification_dedupe_idx").on(table.userId, table.dedupeKey).where(sql`dedupe_key is not null`),
+    // Lista powiadomień osoby, od najnowszych, i sprzątanie starych. `id` jak w sortowaniu listy,
+    // żeby Postgres czytał gotową kolejność i kończył po pierwszej stronie, zamiast sortować wszystko.
+    index("notification_user_idx").on(table.userId, table.createdAt.desc(), table.id.desc()),
+    // Licznik nieprzeczytanych w sidebarze, liczony przy każdym żądaniu.
+    index("notification_unread_idx").on(table.userId).where(sql`read_at is null`),
+    // Usunięcie leada kasuje jego powiadomienia; bez indeksu każde usunięcie przeszukiwałoby całą tabelę.
+    index("notification_lead_idx").on(table.leadId),
+  ],
+);
+
+// Stan wersji demo: kiedy dane ostatnio wróciły do stanu początkowego. Reset odpala się przy wejściu
+// do demo, gdy od tej chwili minęło dość czasu (lib/demo-reset.ts). Zawsze jeden wiersz.
+export const demoState = pgTable(
+  "demo_state",
+  {
+    id: integer("id").primaryKey().default(1),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [check("demo_state_single_row", sql`${table.id} = 1`)],
 );
 
 // Zgłoszenia z publicznego formularza (/wycena), tylko na potrzeby limitu: ile zapytań przyszło z jednego

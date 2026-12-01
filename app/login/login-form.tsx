@@ -54,8 +54,8 @@ export function DemoLogin() {
         Wersja demonstracyjna
       </h2>
       <p className="text-small text-fg-secondary">
-        Zobacz CRM bez zakładania konta. Dane są fikcyjne i co {DEMO_RESET_MINUTES} minut wracają do stanu
-        początkowego, więc śmiało możesz je zmieniać.
+        Zobacz CRM bez zakładania konta. Dane są fikcyjne i wracają do stanu początkowego przy wejściu, jeśli od
+        ostatniego resetu minęło {DEMO_RESET_MINUTES} minut, więc śmiało możesz je zmieniać.
       </p>
       {state?.formError && <FormAlert>{state.formError}</FormAlert>}
       <form action={formAction} className="flex flex-col gap-2 sm:flex-row">

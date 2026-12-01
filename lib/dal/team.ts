@@ -6,6 +6,7 @@ import { lead, leadActivity, passwordReset, session, teamInvite, user } from "..
 import { isDemoLoginAccount } from "../demo";
 import { inviteExpiresAt, memberChangeBlocked, PASSWORD_RESET_TTL_HOURS, type MemberChange, type TeamRole } from "../team";
 import { newLinkToken } from "./link-token";
+import { notifyUser } from "./notifications";
 import { getCurrentUser, type CurrentUser } from "./user";
 
 // Ekran „Zespół”: lista kont i zaproszeń, zapraszanie, role i dezaktywacja. Wszystko tylko dla szefa.
@@ -259,6 +260,14 @@ export async function deactivateMember(id: string, leadsTo: string | null): Prom
           data: { ownerName: newOwner?.name ?? null, deactivatedOwner: member.name },
         })),
       );
+      // Jedno zbiorcze powiadomienie zamiast kilkudziesięciu, po jednym na lead.
+      if (newOwner) {
+        await notifyUser(tx, {
+          userId: newOwner.id,
+          type: "assigned",
+          data: { count: moved.length, actorName: currentUser.name, previousOwner: member.name },
+        });
+      }
     }
     return moved.length;
   });

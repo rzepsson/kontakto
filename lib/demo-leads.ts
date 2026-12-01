@@ -1,6 +1,7 @@
 import { atLocalTime, TIME_ZONE } from "./dates";
 import { DEMO_USERS } from "./demo";
 import type { ActivityData, ActivityType, LeadSource, LeadStatus } from "./leads";
+import type { NotificationData, NotificationType } from "./notifications";
 
 // Fikcyjne leady do wersji demo. Terminy kontaktów są liczone względem chwili wgrania danych,
 // więc po każdym resecie lista wygląda „na dziś”: kilka kontaktów na dziś, kilka zaległych itd.
@@ -166,6 +167,69 @@ export function buildDemoActivity(
       ...spreadInTime(dueLimit, new Date(now.getTime() - 5 * 60 * 1000), events.length - beforeDue),
     ];
     events.forEach((event, index) => rows.push({ ...event, leadId, createdAt: times[index] }));
+  }
+
+  return rows;
+}
+
+type NotificationRow = {
+  userId: string;
+  type: NotificationType;
+  leadId: string;
+  data: NotificationData;
+  readAt: Date | null;
+  createdAt: Date;
+};
+
+/** Z ilu ostatnich dni historia demo dostaje powiadomienia. Starsze zdarzenia i tak nikogo by już nie zajmowały. */
+const NOTIFICATION_DAYS = 7;
+
+/**
+ * Powiadomienia o zdarzeniach z historii demo: szef dostaje nowe leady z formularza, handlowcy przypisania.
+ * Czasy i autorzy biorą się z tej samej historii, więc powiadomienie zgadza się z kartą leada.
+ * Nieprzeczytane jest to, co z ostatniej doby i jeszcze aktualne (np. lead z formularza nadal w puli).
+ * Powiadomienia o terminach i podsumowanie dnia powstają same przy wejściu do aplikacji (lib/dal/notifications.ts).
+ */
+export function buildDemoNotifications(
+  leads: { id: string; name: string }[],
+  activity: Pick<ActivityRow, "leadId" | "type" | "data" | "createdAt">[],
+  userIds: Record<string, string>,
+  now: Date,
+): NotificationRow[] {
+  const managerId = userIds[DEMO_USERS[0].email];
+  const managerName = DEMO_USERS[0].name;
+  const since = now.getTime() - NOTIFICATION_DAYS * 24 * HOUR_MS;
+  const fresh = (at: Date) => now.getTime() - at.getTime() < 24 * HOUR_MS;
+  const rows: NotificationRow[] = [];
+
+  for (const { id: leadId, name } of leads) {
+    const demo = LEADS.find((item) => item.name === name);
+    if (!demo) continue;
+    const own = activity.filter((entry) => entry.leadId === leadId);
+
+    const created = own.find((entry) => entry.type === "created");
+    if (demo.source === "form" && created && created.createdAt.getTime() >= since) {
+      rows.push({
+        userId: managerId,
+        type: "new_form_lead",
+        leadId,
+        data: { leadName: name, interest: demo.interest, city: demo.city },
+        readAt: demo.owner === null && fresh(created.createdAt) ? null : created.createdAt,
+        createdAt: created.createdAt,
+      });
+    }
+
+    const assigned = own.find((entry) => entry.type === "owner_changed");
+    if (demo.owner && assigned && assigned.createdAt.getTime() >= since) {
+      rows.push({
+        userId: userIds[OWNER_EMAIL[demo.owner]],
+        type: "assigned",
+        leadId,
+        data: { leadName: name, interest: demo.interest, actorName: managerName },
+        readAt: fresh(assigned.createdAt) ? null : assigned.createdAt,
+        createdAt: assigned.createdAt,
+      });
+    }
   }
 
   return rows;

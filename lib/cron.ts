@@ -1,8 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 /**
- * Czy żądanie do endpointu cron przyszło od naszego harmonogramu (Vercel Cron albo GitHub Actions).
- * Oba wysyłają nagłówek `Authorization: Bearer <CRON_SECRET>`, tak jak zaleca dokumentacja Vercela.
+ * Czy żądanie do endpointu cron przyszło od naszego harmonogramu (Vercel Cron).
+ * Vercel wysyła nagłówek `Authorization: Bearer <CRON_SECRET>`; tak samo można zawołać endpoint ręcznie.
  *
  * Porównujemy skróty SHA-256 przez timingSafeEqual: zwykłe `===` kończy się na pierwszym różnym znaku,
  * więc po czasie odpowiedzi dałoby się zgadywać sekret znak po znaku.

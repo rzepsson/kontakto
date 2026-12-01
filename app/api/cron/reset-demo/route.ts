@@ -1,7 +1,8 @@
 import { isCronRequestAuthorized } from "@/lib/cron";
 import { resetDemoData } from "@/lib/demo-reset";
 
-// Reset danych demo, wywoływany przez harmonogram (GitHub Actions co 30 minut, Vercel Cron raz na dobę).
+// Reset danych demo, wywoływany raz na dobę przez Vercel Cron (vercel.json). Na co dzień dane wracają
+// do stanu początkowego przy wejściu do demo (lib/demo-reset.ts), ten reset sprząta także bez odwiedzających.
 // GET, bo tak woła Vercel Cron. Ścieżka /api jest pominięta w proxy.ts, więc logowanie tu nie obowiązuje,
 // tylko sekret z nagłówka.
 

@@ -2,8 +2,7 @@
 // Można je puszczać wielokrotnie:
 // - istniejącym kontom ustawiamy hasło z DEMO_PASSWORD, bo inaczej po zmianie hasła w .env
 //   przyciski demo przestałyby działać,
-// - leady i ich historia są za każdym razem wgrywane od nowa (to samo robi co pół godziny reset demo,
-//   patrz lib/demo-reset.ts).
+// - leady i ich historia są za każdym razem wgrywane od nowa (to samo robi reset demo, patrz lib/demo-reset.ts).
 import "dotenv/config";
 import { auth } from "../lib/auth";
 import { DEMO_USERS } from "../lib/demo";
@@ -39,7 +38,8 @@ async function main() {
   }
 
   const result = await resetDemoData();
-  if (result.status === "skipped") console.log("= reset demo właśnie trwa w innym procesie, pomijam leady");
+  // Seed resetuje zawsze, więc „fresh” tu nie wystąpi; zostaje tylko równoległy reset w innym procesie.
+  if (result.status !== "done") console.log("= reset demo właśnie trwa w innym procesie, pomijam leady");
   else console.log(`+ leady demo: ${result.leads}, wpisy w historii: ${result.activity}`);
 }
 

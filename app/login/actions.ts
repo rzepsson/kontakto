@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ACCOUNT_INACTIVE, auth } from "@/lib/auth";
 import { DEMO_LOGIN_EMAIL } from "@/lib/demo";
+import { resetDemoIfDue } from "@/lib/demo-reset";
 import { parseCredentials } from "./credentials";
 
 export type LoginState = {
@@ -37,6 +38,14 @@ export async function demoSignInAction(_prev: LoginState, formData: FormData): P
   // Akcję da się wywołać także bez przycisku na stronie, więc tryb demo sprawdzamy też tutaj.
   if (process.env.DEMO_MODE !== "true" || !password) {
     return { formError: "Tryb demo nie jest skonfigurowany na tym serwerze." };
+  }
+
+  // Po dłuższej przerwie dane wracają do stanu początkowego, zanim ktoś je zobaczy (lib/demo-reset.ts).
+  // Nieudany reset nie blokuje wejścia: lepiej pokazać dane po poprzednim gościu niż błąd.
+  try {
+    await resetDemoIfDue();
+  } catch (error) {
+    console.error("Reset demo przy wejściu nie powiódł się", error);
   }
 
   const result = await signIn(DEMO_LOGIN_EMAIL[role], password);
